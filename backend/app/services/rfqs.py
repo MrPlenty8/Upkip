@@ -18,6 +18,7 @@ from app.services import documents
 from app.services.assignment import least_loaded
 from app.services.contacts import set_consent
 from app.services.notify import Contact, notify
+from app.services.privacy import check_customer_text
 
 OPEN = ("new", "info_needed", "sourcing", "quoted")
 REVIEW_MINUTES = 240  # one half working day to look at a new request
@@ -142,6 +143,7 @@ def request_info(db: Session, me: Principal, rfq: Rfq, question: Text) -> None:
         raise Conflict("Questions can only be asked before a quote is sent.")
     if rfq.org_id is None:
         raise Conflict("Link this request to a customer first, so they can answer in the portal.")
+    check_customer_text(db, question)
     message = add_message(db, me, rfq, question)
     if rfq.status != "info_needed":
         rfq.resume_status, rfq.status = rfq.status, "info_needed"

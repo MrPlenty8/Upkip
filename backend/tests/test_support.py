@@ -62,6 +62,30 @@ def test_reply_naming_a_supplier_is_refused(f):
     assert f.support.post(f"/ops/tickets/{t}/messages", json={"body": f"Ask {SUPPLIER}"}).status_code == 422
 
 
+def test_supplier_names_are_refused_wherever_staff_write_to_customers(f):
+    f.order()
+    s = f.shipped()
+    order = f"/ops/orders/{f.order_id}"
+    assert f.track(s, "in_transit", location=f"{SUPPLIER} depot").status_code == 422
+    c = ok(f.support.post("/ops/exceptions", json={"kind": "other", "description": "x", "order_id": f.order_id}), 201)["id"]
+    assert f.support.post(f"/ops/exceptions/{c}/notify-customer", json={"body": f"{SUPPLIER} is late"}).status_code == 422
+    assert ok(f.ops_manager.get(order))["shipments"][0]["status"] == "dispatched"
+    f.rfq()
+    assert f.sales.post(f"/ops/rfqs/{f.rfq_id}/request-info", json={"body": f"Is {SUPPLIER} fine?"}).status_code == 422
+
+
+def test_ticket_can_point_at_a_line_shipment_or_package(f):
+    f.order()
+    f.shipped()
+    mine = f.mine()
+    shipment = mine["shipments"][0]
+    for field, value in (("order_line_id", mine["lines"][0]["id"]), ("shipment_id", shipment["id"]),
+                         ("package_id", shipment["packages"][0]["id"])):
+        t = open_ticket(f.customer, order_id=f.order_id, **{field: value})
+        assert t["about"], field
+        assert ok(f.support.get(f"/ops/tickets/{t['id']}"))["about"] == t["about"]
+
+
 def test_ticket_cannot_point_at_another_customers_order(f, world):
     f.order()
     other = world.login(world.org("B"), "customer_admin")

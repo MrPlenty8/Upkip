@@ -132,3 +132,26 @@ def test_job_from_a_dead_worker_is_reclaimed(db, org):
     db.commit()
     jobs.drain()
     assert rows(db)[0].status == "accepted"
+
+
+@pytest.mark.parametrize(("refusal", "error"), [(None, None), (550, PermanentError), (451, TransientError)])
+def test_smtp_adapter_sends_and_classifies_refusals(monkeypatch, refusal, error):
+    sent = []
+
+    class Server:
+        def __init__(self, *_, **__): ...
+        def __enter__(self): return self
+        def __exit__(self, *_): ...
+        def starttls(self): ...
+        def send_message(self, mail):
+            if refusal:
+                raise messages.smtplib.SMTPRecipientsRefused({mail["To"]: (refusal, b"no")})
+            sent.append(mail)
+
+    monkeypatch.setattr(messages.smtplib, "SMTP", Server)
+    outgoing = messages.Outgoing("id-1", "email", "a@example.com", "Hi", "Body")
+    if error:
+        with pytest.raises(error):
+            messages.SmtpProvider().send(outgoing)
+    else:
+        assert messages.SmtpProvider().send(outgoing) == sent[0]["Message-ID"] == "<id-1@upkeep>"

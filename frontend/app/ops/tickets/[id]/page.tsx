@@ -19,7 +19,7 @@ export default function TicketDetail() {
         <PageHead title={`${t.ref}: ${t.subject}`} back={["/ops/tickets", "All tickets"]}><Status value={t.status} /></PageHead>
         <Facts items={[["Customer", t.customer], ["Topic", label(t.category)], ["Priority", label(t.priority)], ["Owner", t.assignee ?? "Nobody"],
           ["Deadline", <Status key="s" value={t.sla.state} text={t.sla.due_at ? `${label(t.sla.state)}, ${dateTime(t.sla.due_at)}` : label(t.sla.state)} />],
-          ["Order", t.order ? <Link key="o" href={`/ops/orders/${t.order.id}`}>{t.order.ref}</Link> : "None"]]} />
+          ["Order", t.order ? <Link key="o" href={`/ops/orders/${t.order.id}`}>{t.order.ref}</Link> : "None"], ["About", t.about ?? (t.order ? "The whole order" : "General question")]]} />
         {t.resolution_summary && <div className="notice good"><p>{label(t.resolution_code ?? "")}: {t.resolution_summary}</p></div>}
         <div className="columns">
           <Section title="Conversation">

@@ -155,6 +155,17 @@ def resolve(db: Session, me: Principal, ticket: Ticket, code: str, summary: str)
     tell_customer(db, ticket, "ticket_resolved", dedupe=ticket.resolved_at.isoformat())
 
 
+def about(db: Session, ticket: Ticket) -> str | None:
+    """Name the exact line, shipment or package a ticket concerns. Safe for customers."""
+    if ticket.order_line_id:
+        return db.get(OrderLine, ticket.order_line_id).description
+    if ticket.shipment_id:
+        return db.get(Shipment, ticket.shipment_id).ref
+    if ticket.package_id:
+        return db.get(Package, ticket.package_id).ref
+    return None
+
+
 def sla(ticket: Ticket) -> dict:
     """The deadline that matters now, for staff queues."""
     if ticket.status == "resolved":

@@ -6,7 +6,7 @@ import { ActionForm, Documents, Loaded, PageHead, Section, Status, Thread, useAp
 import { post } from "@/lib/api";
 import type { Doc, Message } from "@/lib/types";
 
-type Ticket = { ref: string; subject: string; status: string; status_label: string; order: { id: string; ref: string } | null; resolution_summary: string | null; messages: Message[]; documents: Doc[] };
+type Ticket = { ref: string; subject: string; status: string; status_label: string; order: { id: string; ref: string } | null; resolution_summary: string | null; about: string | null; messages: Message[]; documents: Doc[] };
 
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>();
@@ -16,7 +16,7 @@ export default function TicketDetail() {
       <Loaded state={state}>{(t) => (
         <>
           <PageHead title={t.subject} back={["/portal/tickets", "All tickets"]}><Status value={t.status} text={t.status_label} /></PageHead>
-          <p>Ticket {t.ref}{t.order && <>, about <Link href={`/portal/orders/${t.order.id}`}>{t.order.ref}</Link></>}</p>
+          <p>Ticket {t.ref}{t.order && <>, about <Link href={`/portal/orders/${t.order.id}`}>{t.order.ref}</Link></>}{t.about && `, ${t.about}`}</p>
           {t.resolution_summary && <div className="notice good"><p>{t.resolution_summary}</p></div>}
           <Section title="Conversation">
             <Thread messages={t.messages} me="customer" />

@@ -28,6 +28,7 @@ from app.routers.rfqs import Files
 from app.schemas import Currency, Input, NameStr, OptText, Text
 from app.services import documents, fulfillment, returns
 from app.services.assignment import is_staff_user
+from app.services.privacy import check_customer_text
 from app.services.quotes import Amount
 from app.services.rfqs import Quantity
 
@@ -460,6 +461,7 @@ class DispatchIn(Input):
 @router.post("/ops/orders/{order_id}/shipments", status_code=201)
 def dispatch(order_id: uuid.UUID, data: DispatchIn, db: Db, me: Principal = staff("shipment.manage")):
     o = fulfillment.lock_order(db, order_id)
+    check_customer_text(db, data.carrier)
     fulfillment.dispatch(db, me, o, data.package_ids, data.carrier, data.tracking_number, data.expected_date)
     return staff_order(db, o, me)
 
@@ -493,6 +495,7 @@ class TrackingIn(Input):
 @router.post("/ops/shipments/{shipment_id}/tracking", status_code=201)
 def track(shipment_id: uuid.UUID, data: TrackingIn, db: Db, me: Principal = staff("shipment.manage")):
     o, s = _shipment(db, shipment_id)
+    check_customer_text(db, data.location)
     at: datetime = data.occurred_at or now()
     fulfillment.add_tracking(db, me, o, s, data.status, at, data.location, data.internal_note)
     return staff_order(db, o, me)

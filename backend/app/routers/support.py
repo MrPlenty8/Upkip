@@ -94,7 +94,7 @@ def staff_detail(db, t: Ticket) -> dict:
     db.flush()
     db.expire(t)
     return staff_row(t) | {
-        "resolution_code": t.resolution_code, "resolution_summary": t.resolution_summary,
+        "about": tickets.about(db, t), "resolution_code": t.resolution_code, "resolution_summary": t.resolution_summary,
         "resolution_codes": tickets.RESOLUTION_CODES, "opened_by": t.opened_by.name if t.opened_by else "System",
         "messages": [{"id": m.id, "body": m.body, "author": m.author_name, "from_customer": m.from_customer,
                       "internal": m.internal, "channel": m.channel, "created_at": m.created_at} for m in t.messages],

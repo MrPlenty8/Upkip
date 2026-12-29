@@ -89,7 +89,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await checkAccessible(buyer);
   await buyer.screenshot({ path: "test-results/portal-order.png", fullPage: true });
   await buyer.getByRole("link", { name: "Get help with this order" }).click();
-  await expect(buyer.getByRole("combobox", { name: /^Order/ })).toHaveValue(/.+/);
+  await buyer.getByLabel(`Which part of order ${order}?`).selectOption({ label: "Nitrile gloves" });
   await buyer.getByLabel("Topic").selectOption("damaged_or_wrong_item");
   await buyer.getByLabel("Subject").fill("One box is torn");
   await buyer.getByLabel("What happened?").fill("Box 3 arrived open.");
@@ -99,6 +99,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   const support = await signIn(browser, "support@upkeep.example");
   await support.goto("/ops/tickets");
   await support.getByRole("row", { name: /One box is torn/ }).getByRole("link").click();
+  await expect(support.locator("dd", { hasText: "Nitrile gloves" })).toBeVisible();
   const note = await open(support, "Add an internal note");
   await note.getByLabel("Note").fill("SENTINEL check the shelf");
   await note.getByRole("button", { name: "Add note" }).click();

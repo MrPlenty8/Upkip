@@ -56,7 +56,7 @@ export type StaffOrder = {
 export type StaffTicket = {
   id: string; ref: string; subject: string; category: string; priority: string; status: string; customer: string; assignee: string | null;
   assignee_id: string | null; sla: { state: string; due_at: string | null; next_action?: string }; order: { id: string; ref: string } | null;
-  opened_by: string; resolution_code: string | null; resolution_summary: string | null; resolution_codes: string[]; messages: Message[]; documents: Doc[];
+  about: string | null; opened_by: string; resolution_code: string | null; resolution_summary: string | null; resolution_codes: string[]; messages: Message[]; documents: Doc[];
 };
 export type StaffDirectory = { members: { id?: string; user_id: string; name: string; role: string; is_active: boolean; email?: string }[]; roles: string[] };
 export type StockItem = { id: string; sku: string; name: string; unit: string; location: string; on_hand: string; reserved: string; available: string; reorder_level: string; low: boolean };

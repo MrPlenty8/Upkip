@@ -13,6 +13,7 @@ from app.models.support import Invoice, ReturnRequest, Ticket
 from app.services.billing import paid_amount
 from app.services.documents import documents_for
 from app.services.fulfillment import MILESTONES, customer_status
+from app.services.tickets import about as ticket_about
 
 RFQ_STATUS = {
     "new": "Quote submitted", "info_needed": "We need more details", "sourcing": "Sourcing",
@@ -143,7 +144,7 @@ def ticket_row(t: Ticket) -> dict:
 
 def ticket_detail(db: Session, t: Ticket) -> dict:
     return ticket_row(t) | {
-        "resolution_summary": t.resolution_summary,
+        "resolution_summary": t.resolution_summary, "about": ticket_about(db, t),
         "messages": [
             {"id": m.id, "body": m.body, "from_customer": m.from_customer, "created_at": m.created_at,
              "channel": m.channel, "author": m.author_name if m.from_customer else "Upkeep support"}
