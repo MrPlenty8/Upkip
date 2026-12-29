@@ -166,16 +166,17 @@ td input { min-width: 6rem; }
 .foot p { max-width: 73rem; margin: 0 auto; color: var(--muted); }
 .line-item { border-top: 2px solid var(--ink); padding-top: 1rem; display: grid; gap: 1rem; }
 .line-item .row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(5rem, 1fr) minmax(6rem, 1fr); gap: 1rem; }
-.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0; margin: 0 0 2.5rem; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
-.summary-grid a { display: block; padding: 0.9rem 1rem 0.9rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; height: 100%; }
-.summary-grid a:hover { background: var(--mist); }
-.summary-grid strong { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 1.5rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+.tabs a { padding: 0.4rem 0 0.6rem; white-space: nowrap; text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; }
+.tabs a[aria-current] { color: var(--ink); font-weight: 650; border-bottom-color: var(--cobalt); }
 .stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .stages li { border-top: 6px solid var(--malachite); }
 .stages button { display: block; width: 100%; height: 100%; text-align: left; padding: 0.6rem 0.75rem 0.8rem 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); }
 .stages button:hover { background: var(--mist); }
 .stages button[aria-pressed="true"] { background: var(--cobalt-deep); color: #fff; padding-left: 0.75rem; }
 .stages button[aria-pressed="true"] .overdue { color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.chips button[aria-pressed="true"] { background: var(--cobalt-deep); border-color: var(--cobalt-deep); color: #fff; }
 .stages span { display: block; }
 .stages strong { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stages .overdue { font-size: 0.85rem; }

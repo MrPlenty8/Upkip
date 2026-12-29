@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { Pipeline } from "@/components/pipeline";
 import { useSession } from "@/components/session";
-import { ActionButton, Loaded, PageHead, Section, Status, Table, useApi } from "@/components/ui";
+import { ActionButton, Loaded, PageHead, Reveal, Status, Table, useApi } from "@/components/ui";
+import { WorkQueue } from "@/components/work-queue";
 import { post } from "@/lib/api";
 import { dateTime, label } from "@/lib/format";
 
 type Alert = { id: string; title: string; severity: string; entity_type: string; entity_id: string; owner_role: string; created_at: string };
 
-const COUNTS: [string, string, string][] = [
-  ["requests", "Requests to work on", "/ops/rfqs"], ["quotes_to_approve", "Quotes to approve", "/ops/quotes"], ["orders", "Open orders", "/ops/orders"],
-  ["tasks", "Warehouse and buying tasks", "/ops/tasks"], ["tasks_overdue", "Overdue tasks", "/ops/tasks"], ["tickets", "Tickets to answer", "/ops/tickets"],
-  ["exceptions", "Open exceptions", "/ops/exceptions"], ["inbox", "Unassigned messages", "/ops/inbox"], ["failures", "Failed automations", "/ops/failures"],
-];
 const PLACE: Record<string, string> = {
   rfqs: "/ops/rfqs/", quote_versions: "/ops/quotes/", orders: "/ops/orders/", tickets: "/ops/tickets/", invoices: "/ops/invoices/",
 };
@@ -27,18 +23,13 @@ function where(a: Alert) {
 
 export default function Today() {
   const { me, can } = useSession();
-  const counts = useApi<Record<string, number>>("/ops/dashboard");
   const alerts = useApi<Alert[]>("/ops/alerts");
   return (
     <>
       <PageHead title="Today"><span className="muted">{me.name}, {label(me.role)}</span></PageHead>
-      <Loaded state={counts}>{(c) => (
-        <ul className="summary-grid">
-          {COUNTS.filter(([k]) => k in c).map(([k, text, href]) => <li key={k}><Link href={href}><strong>{c[k]}</strong>{text}</Link></li>)}
-        </ul>
-      )}</Loaded>
+      <WorkQueue />
       {can("rfq.view") && <Pipeline />}
-      <Section title="Needs attention">
+      <Reveal title="Alerts and notifications">
         <Loaded state={alerts}>{(rows) => (
           <Table caption="Alerts" head={["What", "Importance", "For", "Since", "Clear"]} empty="Nothing needs attention."
             rows={rows.map((a) => {
@@ -47,7 +38,7 @@ export default function Today() {
                 <ActionButton key="b" quiet action={async () => { await post(`/ops/alerts/${a.id}/acknowledge`); await alerts.reload(); }}>Mark handled</ActionButton>];
             })} />
         )}</Loaded>
-      </Section>
+      </Reveal>
     </>
   );
 }

@@ -15,7 +15,8 @@ export function useSession() {
   return value;
 }
 
-type NavItem = [href: string, label: string, permission?: string];
+// Items sharing a group show as one menu entry, with tabs across the top of the page.
+type NavItem = [href: string, label: string, permission?: string, group?: string];
 
 /** Signed-in frame. The API enforces access; this only hides what a role cannot use. */
 export function Shell({ audience, nav, children }: { audience: "customer" | "staff"; nav: NavItem[]; children: ReactNode }) {
@@ -35,6 +36,10 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
       {(me) => {
         const can = (p: string) => me.permissions.includes(p);
         const root = nav[0][0];
+        const allowed = nav.filter(([, , p]) => !p || can(p));
+        const current = allowed.find(([href]) => (href === root ? path === href : path.startsWith(href)));
+        const menu = allowed.filter(([, , , g], i) => !g || allowed.findIndex((n) => n[3] === g) === i);
+        const tabs = current?.[3] ? allowed.filter((n) => n[3] === current[3]) : [];
         return (
           <Context.Provider value={{ me, can, reload: state.reload }}>
             <a className="skip" href="#main">Skip to content</a>
@@ -43,9 +48,9 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
                 <Link className="brand" href={root}>Upkip</Link>
                 <nav aria-label="Main">
                   <ul>
-                    {nav.filter(([, , p]) => !p || can(p)).map(([href, text]) => {
-                      const active = href === root ? path === href : path.startsWith(href);
-                      return <li key={href}><Link href={href} aria-current={active ? "page" : undefined}>{text}</Link></li>;
+                    {menu.map(([href, text, , group]) => {
+                      const active = group ? current?.[3] === group : current?.[0] === href;
+                      return <li key={href}><Link href={href} aria-current={active ? "page" : undefined}>{group ?? text}</Link></li>;
                     })}
                   </ul>
                 </nav>
@@ -54,7 +59,14 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
                   <button className="quiet" onClick={async () => { await post("/auth/logout").catch(() => {}); window.location.assign("/login"); }}>Sign out</button>
                 </div>
               </div>
-              <main id="main" tabIndex={-1}>{children}</main>
+              <main id="main" tabIndex={-1}>
+                {tabs.length > 1 && (
+                  <nav className="tabs" aria-label={current?.[3]}>
+                    {tabs.map(([href, text]) => <Link key={href} href={href} aria-current={current?.[0] === href ? "page" : undefined}>{text}</Link>)}
+                  </nav>
+                )}
+                {children}
+              </main>
             </div>
           </Context.Provider>
         );
