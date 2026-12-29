@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Node
+node_modules/
+.next/
+out/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Local data
+*.sqlite3
+coverage.xml
+htmlcov/
+*.egg-info/
+.pytest_cache/
+
+# OS
+.DS_Store
