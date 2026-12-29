@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Pipeline } from "@/components/pipeline";
 import { useSession } from "@/components/session";
 import { ActionButton, Loaded, PageHead, Section, Status, Table, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
@@ -25,7 +26,7 @@ function where(a: Alert) {
 }
 
 export default function Today() {
-  const { me } = useSession();
+  const { me, can } = useSession();
   const counts = useApi<Record<string, number>>("/ops/dashboard");
   const alerts = useApi<Alert[]>("/ops/alerts");
   return (
@@ -36,6 +37,7 @@ export default function Today() {
           {COUNTS.filter(([k]) => k in c).map(([k, text, href]) => <li key={k}><Link href={href}><strong>{c[k]}</strong>{text}</Link></li>)}
         </ul>
       )}</Loaded>
+      {can("rfq.view") && <Pipeline />}
       <Section title="Needs attention">
         <Loaded state={alerts}>{(rows) => (
           <Table caption="Alerts" head={["What", "Importance", "For", "Since", "Clear"]} empty="Nothing needs attention."

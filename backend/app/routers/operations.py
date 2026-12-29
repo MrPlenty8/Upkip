@@ -22,7 +22,7 @@ from app.models.rfq import Rfq
 from app.models.support import InboundMessage, IntegrationEvent, Payment, Ticket
 from app.schemas import Input, Text
 from app.security import webhook_signature
-from app.services import fulfillment, inbound
+from app.services import fulfillment, inbound, pipeline
 
 router = APIRouter(tags=["operations"])
 MAX_WEBHOOK_BYTES = 256 * 1024
@@ -104,6 +104,11 @@ def dashboard(db: Db, me: Principal = staff("staff.view")):
     if me.can("failure.view"):
         result["failures"] = count(Job, Job.status == "dead")
     return result
+
+
+@router.get("/ops/pipeline")
+def process(db: Db, _: Principal = staff("rfq.view")):
+    return pipeline.pipeline(db)
 
 
 # Failure queue

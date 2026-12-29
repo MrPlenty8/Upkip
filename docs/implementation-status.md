@@ -19,11 +19,13 @@ The Hermes foundation had good operating documents, but its code was a health en
 - [x] 9. Responsive public, customer and staff interfaces; browser tests; runbooks
 - [x] 10. Review against the definition of done
 
+Added after the milestones: the staff Today page shows every request from received to delivered, with stage counts, next step, owner and delays.
+
 ## Test results
 
 | Suite | Result | Covers |
 |---|---|---|
-| Backend | 121 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
+| Backend | 126 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
 | Browser | 8 passed | Request to paid delivery with a ticket; buying after approval; automated WCAG 2.2 AA checks and a 375 px layout check on every top-level page |
 | Frontend unit | 5 passed | Money, quantities, dates, redirects |
 | Restore drill | Passed in CI | Back up, destroy, restore, compare rows and file contents |

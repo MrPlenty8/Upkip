@@ -170,6 +170,15 @@ td input { min-width: 6rem; }
 .summary-grid a { display: block; padding: 0.9rem 1rem 0.9rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; height: 100%; }
 .summary-grid a:hover { background: var(--mist); }
 .summary-grid strong { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.stages li { border-top: 6px solid var(--malachite); }
+.stages button { display: block; width: 100%; height: 100%; text-align: left; padding: 0.6rem 0.75rem 0.8rem 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); }
+.stages button:hover { background: var(--mist); }
+.stages button[aria-pressed="true"] { background: var(--cobalt-deep); color: #fff; padding-left: 0.75rem; }
+.stages button[aria-pressed="true"] .overdue { color: #fff; }
+.stages span { display: block; }
+.stages strong { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stages .overdue { font-size: 0.85rem; }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -180,6 +189,7 @@ td input { min-width: 6rem; }
   .account { margin: 0; display: flex; align-items: center; gap: 0.75rem; }
   .account p { display: none; }
   .columns { grid-template-columns: minmax(0, 1fr); }
+  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .route { flex-direction: column; }
   .route li { padding: 0 0 1.1rem 2.2rem; }
   .route li::before { left: 0.4rem; right: auto; top: 0.6rem; bottom: -0.6rem; width: 6px; height: auto; }

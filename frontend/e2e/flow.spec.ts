@@ -130,4 +130,11 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await buyer.getByRole("link", { name: "Pay this invoice" }).click();
   await buyer.getByRole("button", { name: "Simulate payment" }).click();
   await expect(buyer.getByText(/is paid/)).toBeVisible();
+
+  // The whole process shows on the staff dashboard.
+  await manager.goto("/ops");
+  await manager.getByRole("button", { name: /Delivered/ }).click();
+  await expect(manager.getByRole("table", { name: "Requests and their progress" }).getByRole("row", { name: /ORD-.*Demo Mining.*Delivered/ })).toBeVisible();
+  await checkAccessible(manager);
+  await manager.screenshot({ path: "test-results/dashboard.png", fullPage: true });
 });
