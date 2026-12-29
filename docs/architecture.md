@@ -28,6 +28,8 @@ Each request is one transaction, committed before the response is sent. Audit ro
 
 `app/services/sweeps.py` runs every minute for reminders, expiry, deadlines and overdue work.
 
+`app/services/automation.py` moves work on through the same queue: it drafts purchase orders when a bought-in quote is accepted, reserves new or freed stock for waiting orders, drafts the invoice on delivery and closes paid orders. Nothing it does sends to a supplier or customer; those stay a person's click.
+
 ## Messages
 
 `notify()` always records a portal notice, then queues the first channel the person agreed to. If that channel finally fails, the next one is tried. Consent is checked again at the moment of sending. A STOP reply opts out, and the public form cannot undo it.

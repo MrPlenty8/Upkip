@@ -16,6 +16,7 @@ from app.models.support import Invoice, Payment, PaymentLink
 from app.providers import PermanentError
 from app.providers.payments import payment_provider
 from app.refs import next_ref
+from app.services import automation
 from app.services.exceptions import open_exception
 from app.services.fulfillment import contact_for
 from app.services.notify import notify
@@ -78,6 +79,7 @@ def _settle(db: Session, invoice: Invoice, actor: Principal | str) -> None:
     if invoice.status == "issued" and paid_amount(invoice) >= invoice.total:
         invoice.status, invoice.paid_at = "paid", now()
         audit.record(db, actor, "invoice.paid", invoice)
+        automation.queue(db, "close_order", invoice.order_id)
         notify(db, "payment_received", contact_for(db, invoice.order), invoice, org_id=invoice.org_id, ref=invoice.ref)
 
 

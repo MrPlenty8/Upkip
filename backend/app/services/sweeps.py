@@ -10,7 +10,7 @@ from app import audit, jobs
 from app.clock import add_business_minutes, now
 from app.db import SessionLocal
 from app.models.core import AccessLink
-from app.models.fulfillment import ExceptionCase, Order, Shipment, Task
+from app.models.fulfillment import ExceptionCase, InventoryItem, Order, Shipment, Task
 from app.models.quoting import Quote, QuoteVersion, SupplierRequest
 from app.models.rfq import Rfq
 from app.models.support import InboundMessage, Invoice, ReturnRequest, Ticket
@@ -109,7 +109,15 @@ def invoices(db: Session) -> None:
         jobs.alert(db, "invoice_overdue", f"{i.ref} is overdue", i, owner_role="admin")
 
 
-SWEEPS = (rfqs, quotes, orders, support, invoices)
+def stock(db: Session) -> None:
+    low = select(InventoryItem).where(InventoryItem.reorder_level > 0,
+                                      InventoryItem.on_hand - InventoryItem.reserved <= InventoryItem.reorder_level)
+    for item in db.scalars(low):
+        jobs.alert(db, "low_stock", f"{item.sku} is running low: {item.name}", item, owner_role="admin",
+                   dedupe=now().date().isoformat())
+
+
+SWEEPS = (rfqs, quotes, orders, support, invoices, stock)
 
 
 def run_all() -> None:

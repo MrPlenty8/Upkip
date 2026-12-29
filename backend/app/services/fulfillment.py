@@ -18,6 +18,7 @@ from app.context import Principal
 from app.errors import Conflict, Invalid, NotFound
 from app.models.core import User
 from app.models.fulfillment import (
+    ExceptionCase,
     InventoryItem,
     Order,
     OrderEvent,
@@ -33,7 +34,7 @@ from app.models.fulfillment import (
 )
 from app.models.quoting import Quote, QuoteVersion, Supplier
 from app.refs import next_ref
-from app.services import exceptions
+from app.services import automation, exceptions
 from app.services.notify import Contact, notify
 from app.services.templates import variables
 
@@ -147,6 +148,7 @@ def create_order(db: Session, quote: Quote, version: QuoteVersion, po_number: st
         reserve(db, order, actor)
     else:
         ensure_task(db, order, "procure")
+        automation.queue(db, "draft_purchase_orders", order.id, once=True)
     return order
 
 
@@ -189,6 +191,10 @@ def reserve(db: Session, order: Order, actor: Principal | str) -> bool:
     if not short:
         ensure_task(db, order, "pick")
         add_event(db, order, "All items reserved", actor)
+        shortage = db.scalar(select(ExceptionCase).where(
+            ExceptionCase.dedupe_key == f"stockout:{order.id}", ExceptionCase.status == "open"))
+        if shortage:
+            exceptions.resolve(db, actor, shortage, "Stock is now reserved.")
     return not short
 
 
@@ -204,6 +210,7 @@ def release_line(db: Session, me: Principal, order: Order, line: OrderLine, reas
     move(db, item, "release", free, me, line=line, reason=reason)
     block_task(db, order, "pick", "Waiting for stock")
     audit.record(db, me, "stock.released", item, order=order.ref, quantity=free, reason=reason)
+    automation.stock_increased(db, [item.id], exclude=order.id)
 
 
 def adjust_stock(db: Session, me: Principal, item_id: UUID, delta: Decimal, reason: str, key: str | None) -> InventoryItem:
@@ -217,6 +224,8 @@ def adjust_stock(db: Session, me: Principal, item_id: UUID, delta: Decimal, reas
     item.on_hand += delta
     move(db, item, "adjustment", delta, me, reason=reason, key=key)
     audit.record(db, me, "stock.adjusted", item, sku=item.sku, delta=delta, on_hand=item.on_hand, reason=reason)
+    if delta > 0:
+        automation.stock_increased(db, [item.id])
     return item
 
 
@@ -229,7 +238,7 @@ def _order_line(order: Order, line_id: UUID) -> OrderLine:
     return line
 
 
-def _covered(db: Session, order: Order, statuses: tuple[str, ...]) -> dict[UUID, Decimal]:
+def covered(db: Session, order: Order, statuses: tuple[str, ...]) -> dict[UUID, Decimal]:
     totals: dict[UUID, Decimal] = defaultdict(Decimal)
     rows = db.scalars(
         select(PurchaseOrderLine).join(PurchaseOrder)
@@ -249,13 +258,13 @@ def create_purchase_order(
         raise Conflict("This order is filled from our own stock.")
     if not supplier.is_active:
         raise Conflict("This supplier is inactive.")
-    covered = _covered(db, order, ("draft", "sent", "received"))
+    bought = covered(db, order, ("draft", "sent", "received"))
     po = PurchaseOrder(ref=next_ref(db, "PO"), order_id=order.id, supplier_id=supplier.id, currency=currency,
                        expected_date=expected)
     for line_id, quantity, unit_cost in lines:
         line = _order_line(order, line_id)
-        covered[line.id] += quantity
-        if covered[line.id] > line.quantity:
+        bought[line.id] += quantity
+        if bought[line.id] > line.quantity:
             raise Invalid(f"Line {line.line_no} would be bought in excess of the {line.quantity.normalize():f} ordered.")
         po.lines.append(PurchaseOrderLine(order_line_id=line.id, quantity=quantity, unit_cost=unit_cost))
     db.add(po)
@@ -273,9 +282,9 @@ def send_purchase_order(db: Session, me: Principal, order: Order, po: PurchaseOr
     notify(db, "supplier_po", Contact(po.supplier.contact_name or po.supplier.name, po.supplier.email), po, ref=po.ref,
            expected=po.expected_date.isoformat(), items=items)
     audit.record(db, me, "purchase_order.sent", po, org_id=order.org_id, order=order.ref)
-    covered = _covered(db, order, ("sent", "received"))
+    bought = covered(db, order, ("sent", "received"))
     ensure_task(db, order, "receive", due_at=datetime.combine(po.expected_date, now().timetz()))
-    if all(covered[li.id] >= li.quantity for li in order.lines):
+    if all(bought[li.id] >= li.quantity for li in order.lines):
         finish_task(db, order, "procure", me)
         add_event(db, order, "All items ordered from suppliers", me, "Your items are on order")
 
@@ -504,6 +513,8 @@ def add_tracking(
             order.status = "delivered"
             audit.record(db, actor, "order.delivered", order, ref=order.ref)
             tell_customer(db, order, "order_delivered")
+            automation.queue(db, "draft_invoice", order.id, once=True)
+            automation.queue(db, "close_order", order.id)
     return True
 
 
@@ -537,6 +548,7 @@ def cancel(db: Session, me: Principal, order: Order, reason: str) -> None:
         jobs.alert(db, "po_cancel_needed", f"{order.ref} was cancelled: cancel {po.ref} with the supplier", po, owner_role="admin")
     order.status = "cancelled"
     add_event(db, order, f"Cancelled: {reason}", me, "Order cancelled")
+    automation.stock_increased(db, items, exclude=order.id)
     audit.record(db, me, "order.cancelled", order, reason=reason)
 
 

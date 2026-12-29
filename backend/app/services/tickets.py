@@ -13,6 +13,7 @@ from app.models.fulfillment import Order, OrderLine, Package, Shipment
 from app.models.support import Ticket, TicketMessage
 from app.refs import next_ref
 from app.security import reply_code
+from app.services import automation
 from app.services.assignment import least_loaded
 from app.services.fulfillment import contact_for
 from app.services.notify import Contact, notify
@@ -153,7 +154,8 @@ def resolve(db: Session, me: Principal, ticket: Ticket, code: str, summary: str)
     ticket.first_responded_at = ticket.first_responded_at or now()
     audit.record(db, me, "ticket.resolved", ticket, code=code)
     tell_customer(db, ticket, "ticket_resolved", dedupe=ticket.resolved_at.isoformat())
-
+    if ticket.order_id:
+        automation.queue(db, "close_order", ticket.order_id)
 
 def about(db: Session, ticket: Ticket) -> str | None:
     """Name the exact line, shipment or package a ticket concerns. Safe for customers."""

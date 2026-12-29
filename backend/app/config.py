@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     high_value_zar: Decimal = Decimal("250000")
     high_value_usd: Decimal = Decimal("15000")
 
+    invoice_due_days: int = 30
+
     business_timezone: str = "Africa/Johannesburg"
     business_start_hour: int = 8
     business_end_hour: int = 17

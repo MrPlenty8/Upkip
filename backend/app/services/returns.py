@@ -11,7 +11,7 @@ from app.models.core import User
 from app.models.fulfillment import Order
 from app.models.support import ReturnLine, ReturnRequest
 from app.refs import next_ref
-from app.services import fulfillment
+from app.services import automation, fulfillment
 from app.services.notify import Contact, notify
 from app.services.privacy import check_customer_text
 
@@ -86,6 +86,7 @@ def inspect(db: Session, me: Principal, row: ReturnRequest, dispositions: dict[U
             item.on_hand += line.quantity
             fulfillment.move(db, item, "return", line.quantity, me, line=line.order_line, reason=row.ref)
     row.status, row.inspection_note = "inspected", note
+    automation.stock_increased(db, items)
     fulfillment.finish_task(db, row.order, "inspect_return", me, subject_id=row.id)
     audit.record(db, me, "return.inspected", row, dispositions=list(dispositions.values()))
     jobs.alert(db, "return_inspected", f"Decide the outcome of {row.ref}", row, owner_role="admin")
@@ -101,3 +102,4 @@ def resolve(db: Session, me: Principal, row: ReturnRequest, resolution: str, not
     elif resolution == "replacement":
         jobs.alert(db, "replacement_due", f"Send a replacement for {row.ref}", row, owner_role="admin", severity="high")
     _tell(db, row, "return_resolved")
+    automation.queue(db, "close_order", row.order_id)

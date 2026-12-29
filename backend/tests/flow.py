@@ -30,7 +30,7 @@ class Flow:
         self.customer = world.login(self.org, "client")
         ok(self.customer.post("/auth/me/consent", json={"channel": "email", "opted_in": True}))
         self.admin = world.staff("admin")
-        self.item = None
+        self.item = self.offer_id = None
 
     def stock(self, quantity, sku=None) -> str:
         item = ok(self.admin.post("/ops/inventory", json={"sku": sku or f"SKU-{key()[:8]}", "name": "Pump"}), 201)["id"]
@@ -58,6 +58,7 @@ class Flow:
         item = ok(self.admin.get(f"/ops/rfqs/{self.rfq_id}"))["items"][0]["id"]
         ok(self.admin.put(f"/ops/supplier-requests/{r['id']}/offer", json={
             "currency": "ZAR", "notes": NOTE, "lines": [{"rfq_item_id": item, "unit_cost": COST, "lead_time_days": 10}]}))
+        self.offer_id = r["id"]
         return r["id"]
 
     def version_data(self, **changes) -> dict:
@@ -66,6 +67,8 @@ class Flow:
         mode = changes.get("fulfillment_mode", "owned")
         if mode == "owned":
             line["inventory_item_id"] = self.item
+        elif self.offer_id:
+            line["supplier_request_id"] = self.offer_id
         return {"fulfillment_mode": mode, "currency": "ZAR", "valid_until": day(14), "expected_delivery": day(20),
                 "assumptions": "Delivered to Goma", "internal_notes": NOTE, "freight_cost": "50", "freight_price": "100",
                 "lines": [line]} | changes

@@ -50,7 +50,8 @@ def test_procured_order_buys_receives_and_ships(f):
     line = order["lines"][0]["id"]
     po = {"supplier_id": f.supplier, "currency": "ZAR", "expected_date": day(7),
           "lines": [{"order_line_id": line, "quantity": "10", "unit_cost": COST}]}
-    order = ok(f.admin.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po), 201)
+    jobs.drain()  # the purchase order is drafted automatically
+    order = f.get()
     assert f.admin.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po).status_code == 422  # would over-buy
     po_id = order["purchase_orders"][0]["id"]
     assert active_tasks(ok(f.admin.post(f"/ops/purchase-orders/{po_id}/send"))) == {"receive": "open"}
@@ -81,8 +82,7 @@ def test_customer_never_sees_private_data_anywhere(f):
     t = ok(f.customer.post("/portal/tickets", data={"payload": json.dumps(
         {"category": "delivery", "subject": "Hi", "body": "Where?", "order_id": f.order_id})}), 201)["id"]
     ok(f.admin.post(f"/ops/tickets/{t}/messages", json={"body": f"SENTINEL ask {SUPPLIER}", "internal": True}), 201)
-    ok(f.admin.post(f"/ops/orders/{f.order_id}/invoice", json={"due_date": day(30)}), 201)
-    invoice = ok(f.admin.get("/ops/invoices"))[0]["id"]
+    invoice = ok(f.admin.get("/ops/invoices"))[0]["id"]  # drafted on delivery
     ok(f.admin.post(f"/ops/invoices/{invoice}/issue"))
     quote = ok(f.customer.get("/portal/quotes"))[0]["id"]
     paths = ["/auth/me", "/portal/rfqs", f"/portal/rfqs/{f.rfq_id}", "/portal/quotes", f"/portal/quotes/{quote}",

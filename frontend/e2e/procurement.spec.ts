@@ -56,10 +56,13 @@ test("an order bought after approval is sourced, received and picked", async ({ 
   // Buy, receive, and the order becomes ready to pick.
   await sourcing.goto("/ops/orders");
   await sourcing.getByRole("link", { name: order }).click();
-  const purchase = await open(sourcing, "Create a purchase order");
-  await expect(purchase.getByLabel("Supplier")).not.toHaveValue("");
-  await expect(purchase.getByLabel("Submersible pump: unit cost")).toHaveValue("900.0000");
-  await purchase.getByRole("button", { name: "Create draft" }).click();
+  await expect(sourcing.getByRole("heading", { level: 1, name: new RegExp(order) })).toBeVisible();
+  // Acceptance already drafted the purchase order from the offer; a person sends it.
+  await expect(async () => {
+    await sourcing.reload();
+    await expect(sourcing.getByRole("button", { name: "Send to supplier" })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(sourcing.getByRole("cell", { name: "R 900.00" })).toBeVisible();
   await sourcing.getByRole("button", { name: "Send to supplier" }).click();
   await expect(sourcing.getByRole("cell", { name: "Receive", exact: true })).toBeVisible();
 

@@ -114,7 +114,12 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   // Finance invoices, and the customer makes a practice payment.
   const finance = await signIn(browser, "admin@upkip.example");
   await finance.goto(warehouse.url());
-  await (await open(finance, "Create an invoice")).getByRole("button").click();
+  await expect(finance.getByRole("heading", { level: 1, name: /ORD-/ })).toBeVisible();
+  // Delivery already drafted it; a person checks and issues it.
+  await expect(async () => {
+    await finance.reload();
+    await expect(finance.getByRole("link", { name: /^INV-/ })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await finance.getByRole("link", { name: /^INV-/ }).click();
   await finance.getByRole("button", { name: "Issue to customer" }).click();
   await expect(finance.locator("header .status")).toHaveText("Issued");

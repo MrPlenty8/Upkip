@@ -35,7 +35,8 @@ def test_delivered_orders_ask_for_an_invoice(world):
     f = Flow(world)
     f.delivered()
     [item] = [i for i in ok(f.admin.get("/ops/queue")) if i["area"] == "Money"]
-    assert (item["action"], item["href"]) == ("Create the invoice", f"/ops/orders/{f.order_id}")
+    [invoice] = ok(f.admin.get("/ops/invoices"))
+    assert (item["action"], item["href"]) == ("Check and issue the invoice", f"/ops/invoices/{invoice['id']}")
 
 
 def test_overdue_work_comes_first(world, db):

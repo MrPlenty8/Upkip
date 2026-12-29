@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.clock import now
 from app.context import Principal
 from app.models.core import Job
-from app.models.fulfillment import ExceptionCase, Order, Task
+from app.models.fulfillment import ExceptionCase, InventoryItem, Order, PurchaseOrder, Task
 from app.models.quoting import Quote, QuoteVersion
 from app.models.rfq import Rfq
 from app.models.support import InboundMessage, Invoice, ReturnRequest, Ticket
@@ -53,11 +53,20 @@ def worklist(db: Session, me: Principal) -> list[dict]:
 
     if me.can("task.work") or me.can("procurement.manage"):
         query = select(Task, Order).join(Order, Order.id == Task.order_id).where(Task.status.in_(ACTIVE))
+        drafted = set(db.scalars(select(PurchaseOrder.order_id).where(PurchaseOrder.status == "draft")))
         for task, order in db.execute(query.options(selectinload(Order.org), selectinload(Task.assignee))):
             action = f"Blocked: {task.note}" if task.status == "blocked" else TASKS[task.kind][2]
+            if task.kind == "procure" and order.id in drafted:
+                action = "Check and send the purchase order"
             href = "/ops/returns" if task.kind == "inspect_return" else f"/ops/orders/{order.id}"
             add("Fulfilment", action, order.ref, href, order.org.name, task.due_at,
                 task.assignee.name if task.assignee else None)
+
+    if me.can("inventory.manage"):
+        for item in db.scalars(select(InventoryItem).where(
+                InventoryItem.reorder_level > 0,
+                InventoryItem.on_hand - InventoryItem.reserved <= InventoryItem.reorder_level)):
+            add("Fulfilment", "Restock this item", item.sku, "/ops/inventory")
 
     if me.can("return.manage"):
         for r in db.scalars(select(ReturnRequest).where(ReturnRequest.status.in_(["requested", "inspected"]))
@@ -83,7 +92,7 @@ def worklist(db: Session, me: Principal) -> list[dict]:
 
     if me.can("invoice.manage"):
         for i in db.scalars(select(Invoice).where(Invoice.status == "draft").options(selectinload(Invoice.org))):
-            add("Money", "Issue the invoice", i.ref, f"/ops/invoices/{i.id}", i.org.name)
+            add("Money", "Check and issue the invoice", i.ref, f"/ops/invoices/{i.id}", i.org.name)
         billed = select(Invoice.order_id).where(Invoice.status != "void")
         for o in db.scalars(select(Order).where(Order.status.in_(["delivered", "closed"]), Order.id.not_in(billed))
                             .options(selectinload(Order.org))):
