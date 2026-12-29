@@ -16,6 +16,8 @@ from app.routers import admin, auth, finance, operations, orders, quotes, rfqs, 
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("upkeep.http")
+# Uvicorn logs raw paths, which can contain link tokens. The middleware below logs safely instead.
+logging.getLogger("uvicorn.access").disabled = True
 
 # Money and quantities leave as exact strings, never as floats.
 ENCODERS_BY_TYPE[Decimal] = lambda value: format(value, "f")

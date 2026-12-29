@@ -154,6 +154,17 @@ def test_costs_and_suppliers_are_hidden_from_other_staff(f, role):
         assert c.get(path).status_code == 403
 
 
+def test_link_tokens_never_reach_the_logs(f, world, caplog):
+    import logging
+
+    token = ok(f.sales.post(f"/ops/quotes/{f.sent()}/link"))["url"].rsplit("/", 1)[1]
+    caplog.clear()
+    with caplog.at_level(logging.DEBUG):
+        ok(world.anon.get(f"/public/quotes/{token}"))
+    assert token not in " ".join(r.getMessage() for r in caplog.records if r.name.startswith("upkeep"))
+    assert logging.getLogger("uvicorn.access").disabled
+
+
 def test_quote_ready_message_carries_a_working_link(f, world):
     from test_accounts import outbox, token_from
     f.sent()

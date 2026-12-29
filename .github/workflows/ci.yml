@@ -36,3 +36,56 @@ jobs:
         run: uv run alembic check
         env:
           DATABASE_URL: postgresql+psycopg://fulfillment:change-me-local-only@localhost:5432/fulfillment_test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fulfillment_e2e
+          POSTGRES_USER: fulfillment
+          POSTGRES_PASSWORD: change-me-local-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fulfillment" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: uv sync --locked --python 3.12
+        working-directory: backend
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: scripts/e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-failure, path: "frontend/test-results", retention-days: 5 }
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.yml up -d --build --wait --wait-timeout 180
+      - run: docker compose -f infra/docker-compose.yml exec -T api python -m app.cli seed
+      - run: curl -fsS http://localhost:3000/api/ready
+      - name: Back up, destroy and restore
+        run: scripts/test-restore.sh --destroy-local-data
+      - if: failure()
+        run: docker compose -f infra/docker-compose.yml logs --tail 80

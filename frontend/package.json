@@ -1,14 +1,19 @@
 {
-  "name": "b2b-fulfillment-frontend",
+  "name": "upkeep-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "vitest run"
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "next": "^15.5.0",
@@ -16,10 +21,18 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "typescript": "^5.7.0",
-    "vitest": "^3.2.0",
+    "@axe-core/playwright": "^4.10.0",
+    "@eslint/eslintrc": "^3.2.0",
+    "@playwright/test": "^1.50.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.18.0",
+    "eslint-config-next": "^15.5.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }

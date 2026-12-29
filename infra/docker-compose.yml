@@ -1,12 +1,28 @@
+# Local stack. Every external provider is a fake: nothing is sent and no money moves.
+name: upkeep
+
+x-backend: &backend
+  build: ../backend
+  image: upkeep-backend
+  environment: &env
+    APP_ENV: development
+    DATABASE_URL: postgresql+psycopg://fulfillment:${POSTGRES_PASSWORD:-change-me-local-only}@postgres:5432/fulfillment
+    REDIS_URL: redis://redis:6379/0
+    SECRET_KEY: ${SECRET_KEY:-replace-before-use}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-webhook-secret}
+    PUBLIC_BASE_URL: http://localhost:3000
+    STORAGE_DIR: /data/uploads
+  volumes:
+    - app_data:/data
+
 services:
   postgres:
     image: postgres:16
     environment:
       POSTGRES_DB: fulfillment
       POSTGRES_USER: fulfillment
-      POSTGRES_PASSWORD: change-me-local-only
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -16,10 +32,48 @@ services:
       retries: 10
   redis:
     image: redis:7
-    ports:
-      - "6379:6379"
+    ports: ["127.0.0.1:6379:6379"]
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  web:
+    build: ../frontend
+    image: upkeep-web
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
 volumes:
   postgres_data:
   redis_data:
+  app_data:
