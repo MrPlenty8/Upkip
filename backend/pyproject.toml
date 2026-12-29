@@ -1,6 +1,6 @@
 [project]
-name = "b2b-fulfillment-backend"
-version = "0.1.0"
+name = "upkeep-backend"
+version = "0.2.0"
 description = "Private procurement and in-house fulfillment platform API"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,12 +9,33 @@ dependencies = [
   "sqlalchemy>=2.0,<3",
   "psycopg[binary]>=3.2,<4",
   "alembic>=1.14,<2",
+  "pydantic[email]>=2.9,<3",
   "pydantic-settings>=2.6,<3",
+  "python-multipart>=0.0.18",
+  "argon2-cffi>=23.1,<26",
+  "redis>=5,<8",
+  "tzdata",
 ]
 
-[project.optional-dependencies]
-test = ["pytest>=8,<9", "httpx>=0.27,<1"]
+[dependency-groups]
+dev = ["pytest>=8,<9", "httpx>=0.27,<1", "ruff>=0.8"]
+
+[tool.uv]
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["B008", "E501", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"migrations/*" = ["E", "UP", "I"]

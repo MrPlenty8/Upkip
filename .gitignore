@@ -23,3 +23,10 @@ htmlcov/
 
 # OS
 .DS_Store
+
+# Local services and uploads
+.local/
+var/
+playwright-report/
+test-results/
+*.tsbuildinfo

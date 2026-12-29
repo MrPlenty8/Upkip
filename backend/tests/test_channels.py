@@ -1,4 +1,4 @@
-from app.messaging import ChannelConsent, select_channels
+from app.services.channels import ChannelConsent, select_channels
 
 
 def test_select_channels_prefers_whatsapp_then_sms_then_email_for_consented_customer() -> None:

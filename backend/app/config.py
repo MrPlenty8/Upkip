@@ -1,0 +1,93 @@
+from decimal import Decimal
+from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PLACEHOLDER_SECRET = "replace-before-use"  # noqa: S105 - rejected outside development
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+
+    app_env: str = "development"  # development | test | production
+    database_url: str = "postgresql+psycopg://fulfillment:change-me-local-only@localhost:5432/fulfillment"
+    # Empty means "no Redis": rate limits are then counted per process.
+    redis_url: str = ""
+    secret_key: str = PLACEHOLDER_SECRET
+    public_base_url: str = "http://localhost:3000"
+    cookie_secure: bool = False
+    session_hours: int = 12
+
+    storage_dir: str = "var/uploads"
+    max_upload_mb: int = 10
+    max_files_per_request: int = 5
+
+    supported_currencies: str = "ZAR,USD"
+    default_country: str = "ZA"
+
+    # Quotes below the floor or above a threshold need finance approval.
+    margin_floor_pct: Decimal = Decimal("15")
+    high_value_zar: Decimal = Decimal("250000")
+    high_value_usd: Decimal = Decimal("15000")
+
+    business_timezone: str = "Africa/Johannesburg"
+    business_start_hour: int = 8
+    business_end_hour: int = 17
+    business_holidays: str = ""  # comma separated ISO dates
+
+    email_provider: str = "fake"  # fake | smtp | disabled
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    email_from: str = "Upkeep <no-reply@upkeep.invalid>"
+    sms_provider: str = "fake"  # fake | disabled
+    whatsapp_provider: str = "fake"  # fake | disabled
+    payment_provider: str = "fake"  # fake | disabled
+    webhook_secret: str = "local-webhook-secret"  # noqa: S105 - rejected outside development
+
+    job_max_attempts: int = 5
+    job_backoff_seconds: int = 30
+
+    @property
+    def currencies(self) -> list[str]:
+        return [c.strip() for c in self.supported_currencies.split(",") if c.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @model_validator(mode="after")
+    def check(self) -> "Settings":
+        allowed = {
+            "email_provider": {"fake", "smtp", "disabled"},
+            "sms_provider": {"fake", "disabled"},
+            "whatsapp_provider": {"fake", "disabled"},
+            "payment_provider": {"fake", "disabled"},
+        }
+        for field, values in allowed.items():
+            if getattr(self, field) not in values:
+                raise ValueError(f"{field.upper()} must be one of {sorted(values)}; no other adapter exists yet")
+        if self.email_provider == "smtp" and not self.smtp_host:
+            raise ValueError("SMTP_HOST is required when EMAIL_PROVIDER=smtp")
+        if self.is_production:
+            problems = []
+            if self.secret_key == PLACEHOLDER_SECRET or len(self.secret_key) < 32:
+                problems.append("SECRET_KEY must be a random value of at least 32 characters")
+            if self.webhook_secret == "local-webhook-secret" or len(self.webhook_secret) < 32:  # noqa: S105
+                problems.append("WEBHOOK_SECRET must be a random value of at least 32 characters")
+            if not self.cookie_secure:
+                problems.append("COOKIE_SECURE must be true")
+            if not self.redis_url:
+                problems.append("REDIS_URL is required")
+            problems += [f"{f.upper()}=fake is not allowed" for f in allowed if getattr(self, f) == "fake"]
+            if problems:
+                raise ValueError("Unsafe production configuration: " + "; ".join(problems))
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

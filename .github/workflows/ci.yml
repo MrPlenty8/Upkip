@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fulfillment_test
+          POSTGRES_USER: fulfillment
+          POSTGRES_PASSWORD: change-me-local-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fulfillment" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      REDIS_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff check .
+      - run: uv run pytest
+      - name: Models match migrations
+        run: uv run alembic check
+        env:
+          DATABASE_URL: postgresql+psycopg://fulfillment:change-me-local-only@localhost:5432/fulfillment_test
