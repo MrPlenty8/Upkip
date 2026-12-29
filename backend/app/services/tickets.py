@@ -65,7 +65,7 @@ def open_ticket(
     db.add(ticket)
     db.flush()
     db.add(TicketMessage(ticket_id=ticket.id, author_id=opened_by.id if opened_by else None, body=body, channel=channel,
-                         author_name=author_name or (opened_by.name if opened_by else "Upkeep"), from_customer=from_customer))
+                         author_name=author_name or (opened_by.name if opened_by else "Upkip"), from_customer=from_customer))
     audit.record(db, actor, "ticket.opened", ticket, ref=ticket.ref, category=category, priority=ticket.priority)
     jobs.alert(db, "ticket_new", f"{ticket.ref}: {subject}", ticket, owner_role="support", assignee_id=ticket.assignee_id,
                severity="high" if ticket.priority in ("high", "urgent") else "normal")
@@ -79,7 +79,7 @@ def open_for_delivery_problem(db: Session, order: Order, shipment: Shipment, key
         return
     open_ticket(db, org_id=order.org_id, category="delivery", subject=f"Delivery problem with {shipment.ref}",
                 body=f"There is a problem delivering {shipment.ref}. We are contacting the carrier and will reply here.",
-                actor="system", from_customer=False, author_name="Upkeep", dedupe=key, order_id=order.id,
+                actor="system", from_customer=False, author_name="Upkip", dedupe=key, order_id=order.id,
                 shipment_id=shipment.id, tell=False)
 
 

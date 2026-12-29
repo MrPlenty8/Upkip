@@ -19,7 +19,7 @@ from app.services.notify import notify
 from app.services.quotes import end_of_day
 from app.services.rfqs import contact
 
-log = logging.getLogger("upkeep.sweeps")
+log = logging.getLogger("upkip.sweeps")
 DAY = 540  # working minutes
 
 
@@ -117,7 +117,7 @@ def run_all() -> None:
     for sweep in SWEEPS:
         with SessionLocal() as db:
             try:
-                key = f"upkeep-sweep-{sweep.__name__}"
+                key = f"upkip-sweep-{sweep.__name__}"
                 if not db.scalar(text("SELECT pg_try_advisory_xact_lock(hashtext(:k))"), {"k": key}):
                     continue
                 sweep(db)

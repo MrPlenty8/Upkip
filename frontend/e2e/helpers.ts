@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
-const PASSWORD = "upkeep-local-demo";
+const PASSWORD = "upkip-local-demo";
 
 /** Each person gets a separate browser context, like separate computers. */
 export async function signIn(browser: Browser, email: string): Promise<Page> {

@@ -1,6 +1,6 @@
 # Claude Code kickoff
 
-Read CLAUDE.md and every source document in docs/ and ops/. Build Upkeep end to end from the Hermes foundation.
+Read CLAUDE.md and every source document in docs/ and ops/. Build Upkip end to end from the Hermes foundation.
 
 1. Audit the scaffold and write a gap analysis and implementation checklist. Establish local infrastructure, configuration, migrations, test commands and CI.
 2. Implement authentication, organizations, memberships, staff roles, authorization and audit logging. Add tenant isolation tests.
@@ -11,4 +11,4 @@ Read CLAUDE.md and every source document in docs/ and ops/. Build Upkeep end to 
 7. Implement email, SMS and WhatsApp adapter interfaces with consent, opt-out, inbound matching, delivery state, retries and a visible failure queue. Use local fakes by default.
 8. Add invoice and payment-link abstractions with ZAR and USD support. Keep live payment integration disabled until provider identity and accounting requirements are confirmed.
 9. Complete responsive accessible customer and staff UI. Add end-to-end tests for the RFQ-to-delivery and ticket flows, security tests, operational runbooks, backup/restore instructions and acceptance checklists.
-10. Review against ops/definition-of-done.md. Run all available tests and production builds, document any failures and outstanding external setup. Commit coherent changes and push to the private Upkeep repository when authorized authentication works.
+10. Review against ops/definition-of-done.md. Run all available tests and production builds, document any failures and outstanding external setup. Commit coherent changes and push to the private Upkip repository when authorized authentication works.

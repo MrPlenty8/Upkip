@@ -41,7 +41,7 @@ def rfq_detail(db: Session, rfq: Rfq) -> dict:
         ],
         "messages": [
             {"id": m.id, "body": m.body, "from_customer": m.from_customer, "created_at": m.created_at,
-             "author": m.author_name if m.from_customer else "Upkeep team"}
+             "author": m.author_name if m.from_customer else "Upkip team"}
             for m in rfq.messages if not m.internal
         ],
         "documents": documents_for(db, rfq, customer=True),
@@ -147,7 +147,7 @@ def ticket_detail(db: Session, t: Ticket) -> dict:
         "resolution_summary": t.resolution_summary, "about": ticket_about(db, t),
         "messages": [
             {"id": m.id, "body": m.body, "from_customer": m.from_customer, "created_at": m.created_at,
-             "channel": m.channel, "author": m.author_name if m.from_customer else "Upkeep support"}
+             "channel": m.channel, "author": m.author_name if m.from_customer else "Upkip support"}
             for m in t.messages if not m.internal
         ],
         "documents": documents_for(db, t, customer=True),

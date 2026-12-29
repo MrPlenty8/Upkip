@@ -16,7 +16,7 @@ export default function Home() {
       <main>
         <section className="hero">
           <div>
-            <h1>Upkeep finds, buys and delivers supplies for businesses. Finish the sentence to ask for a quote.</h1>
+            <h1>Upkip finds, buys and delivers supplies for businesses. Finish the sentence to ask for a quote.</h1>
             <form action="/request">
               <p className="sentence">
                 We need <input className="qty" name="quantity" aria-label="Quantity" placeholder="12" inputMode="decimal" autoComplete="off" />{" "}

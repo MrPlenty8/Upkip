@@ -7,7 +7,7 @@ import time
 from app import jobs
 from app.services import billing, inbound, notify, sweeps  # noqa: F401 - importing registers job handlers
 
-log = logging.getLogger("upkeep.worker")
+log = logging.getLogger("upkip.worker")
 _running = True
 
 

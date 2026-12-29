@@ -11,7 +11,7 @@ from sqlalchemy.engine import make_url
 
 from app.config import get_settings
 
-DEMO_PASSWORD = "upkeep-local-demo"  # noqa: S105 - local demonstration only
+DEMO_PASSWORD = "upkip-local-demo"  # noqa: S105 - local demonstration only
 
 
 def create_databases() -> None:
@@ -76,9 +76,9 @@ def seed() -> None:
             db.add_all([user, Membership(user=user, org=owner, role=role)])
             set_consent(db, "email", email, "opted_in", "seed")
 
-        internal = org("internal", "Upkeep")
+        internal = org("internal", "Upkip")
         for role in sorted(STAFF_ROLES):
-            person(internal, f"{role.replace('_', '-')}@upkeep.example", f"Demo {role.replace('_', ' ')}", role)
+            person(internal, f"{role.replace('_', '-')}@upkip.example", f"Demo {role.replace('_', ' ')}", role)
         customer = org("customer", "Demo Mining")
         person(customer, "buyer@demo-mining.example", "Demo Buyer", "customer_admin")
         person(customer, "site@demo-mining.example", "Demo Site User", "customer_user")
@@ -102,7 +102,7 @@ def main() -> int:
     admin = sub.add_parser("create-admin")
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", required=True)
-    admin.add_argument("--company", default="Upkeep")
+    admin.add_argument("--company", default="Upkip")
     args = parser.parse_args()
     if args.command == "create-databases":
         create_databases()

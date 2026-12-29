@@ -1,9 +1,9 @@
 # Local stack. Every external provider is a fake: nothing is sent and no money moves.
-name: upkeep
+name: upkip
 
 x-backend: &backend
   build: ../backend
-  image: upkeep-backend
+  image: upkip-backend
   environment: &env
     APP_ENV: development
     DATABASE_URL: postgresql+psycopg://fulfillment:${POSTGRES_PASSWORD:-change-me-local-only}@postgres:5432/fulfillment
@@ -63,7 +63,7 @@ services:
       migrate: { condition: service_completed_successfully }
   web:
     build: ../frontend
-    image: upkeep-web
+    image: upkip-web
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       api: { condition: service_healthy }

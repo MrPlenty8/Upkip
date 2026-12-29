@@ -15,7 +15,7 @@ test("an order bought after approval is sourced, received and picked", async ({ 
   const ref = (await buyer.getByRole("heading", { level: 1 }).innerText()).replace("Request ", "");
 
   // Sourcing asks a supplier and records the offer.
-  const sourcing = await signIn(browser, "sourcing@upkeep.example");
+  const sourcing = await signIn(browser, "sourcing@upkip.example");
   await sourcing.goto("/ops/rfqs");
   await sourcing.getByRole("link", { name: ref }).click();
   const ask = await open(sourcing, "Request a price");
@@ -41,7 +41,7 @@ test("an order bought after approval is sourced, received and picked", async ({ 
   await sourcing.getByRole("button", { name: "Submit for approval" }).click();
   await expect(sourcing.locator("header .status")).toHaveText("Pending approval");
 
-  const manager = await signIn(browser, "ops-manager@upkeep.example");
+  const manager = await signIn(browser, "ops-manager@upkip.example");
   await manager.goto(sourcing.url());
   await manager.getByRole("button", { name: "Approve and send to customer" }).click();
   await expect(manager.locator("header .status")).toHaveText("Sent");
@@ -63,7 +63,7 @@ test("an order bought after approval is sourced, received and picked", async ({ 
   await sourcing.getByRole("button", { name: "Send to supplier" }).click();
   await expect(sourcing.getByRole("cell", { name: "Receive", exact: true })).toBeVisible();
 
-  const warehouse = await signIn(browser, "warehouse@upkeep.example");
+  const warehouse = await signIn(browser, "warehouse@upkip.example");
   await warehouse.goto(sourcing.url());
   const receive = await open(warehouse, "Receive goods");
   expect(await warehouse.content()).not.toContain("Example Pump Works");

@@ -154,4 +154,4 @@ def test_smtp_adapter_sends_and_classifies_refusals(monkeypatch, refusal, error)
         with pytest.raises(error):
             messages.SmtpProvider().send(outgoing)
     else:
-        assert messages.SmtpProvider().send(outgoing) == sent[0]["Message-ID"] == "<id-1@upkeep>"
+        assert messages.SmtpProvider().send(outgoing) == sent[0]["Message-ID"] == "<id-1@upkip>"

@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: str = ""
     smtp_starttls: bool = True
-    email_from: str = "Upkeep <no-reply@upkeep.invalid>"
+    email_from: str = "Upkip <no-reply@upkip.invalid>"
     sms_provider: str = "fake"  # fake | disabled
     whatsapp_provider: str = "fake"  # fake | disabled
     payment_provider: str = "fake"  # fake | disabled

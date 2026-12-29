@@ -36,7 +36,7 @@ An inbound message joins a ticket only if it carries the ticket's secure code, o
 
 ## Webhooks
 
-`POST /webhooks/{message|receipt|tracking|payment}` takes JSON with an `external_id`, signed in `X-Upkeep-Signature` (hex HMAC-SHA256 of the body with `WEBHOOK_SECRET`). The raw event is stored once per `external_id`, then processed by a job. Real providers sign and format differently, so each needs a small adapter that verifies its own signature and produces this shape.
+`POST /webhooks/{message|receipt|tracking|payment}` takes JSON with an `external_id`, signed in `X-Upkip-Signature` (hex HMAC-SHA256 of the body with `WEBHOOK_SECRET`). The raw event is stored once per `external_id`, then processed by a job. Real providers sign and format differently, so each needs a small adapter that verifies its own signature and produces this shape.
 
 ## Adding a live provider
 

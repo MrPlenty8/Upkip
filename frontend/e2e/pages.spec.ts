@@ -5,7 +5,7 @@ const PUBLIC = ["/", "/request", "/login", "/forgot-password"];
 const PORTAL = ["/portal", "/portal/requests", "/portal/requests/new", "/portal/quotes", "/portal/orders", "/portal/tickets", "/portal/invoices", "/portal/settings"];
 const OPS = ["", "/rfqs", "/quotes", "/orders", "/tasks", "/inventory", "/suppliers", "/tickets", "/inbox", "/exceptions", "/returns", "/invoices", "/customers", "/failures", "/audit", "/staff"].map((p) => `/ops${p}`);
 
-for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "buyer@demo-mining.example", PORTAL], ["staff", "sysadmin@upkeep.example", OPS]] as const)
+for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "buyer@demo-mining.example", PORTAL], ["staff", "sysadmin@upkip.example", OPS]] as const)
   test(`${name} pages are accessible and fit a phone`, async ({ browser, page }) => {
     const p = email ? await signIn(browser, email) : page;
     const errors: string[] = [];
@@ -53,6 +53,6 @@ test("screenshots for review", async ({ browser, page }) => {
   await page.screenshot({ path: "test-results/home.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 800 });
   await page.screenshot({ path: "test-results/home-phone.png", fullPage: true });
-  const staff = await signIn(browser, "ops-manager@upkeep.example");
+  const staff = await signIn(browser, "ops-manager@upkip.example");
   await staff.screenshot({ path: "test-results/ops.png", fullPage: true });
 });

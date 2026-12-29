@@ -1,4 +1,4 @@
-# Upkeep
+# Upkip
 
 Build the complete B2B procurement and in-house fulfillment platform described in README.md, docs/, and ops/definition-of-done.md. The source came from the Hermes b2b-fulfillment-platform-foundation.zip. Read all of these files and inspect existing code before editing. The foundation is an early scaffold.
 
@@ -17,7 +17,7 @@ Build the complete B2B procurement and in-house fulfillment platform described i
 
 ## Repository
 
-The owner requests a private GitHub repository named Upkeep. Check the authenticated account and whether that repository already exists before creating it. If it exists, inspect its visibility and contents before using it. Never overwrite an unrelated repository. Create it as private if absent, and push only reviewed project files without secrets. If authentication is unavailable, continue local work and record the blocker. Do not deploy to production or send real customer messages or payments without explicit configuration and authorization.
+The owner requests a private GitHub repository named Upkip. Check the authenticated account and whether that repository already exists before creating it. If it exists, inspect its visibility and contents before using it. Never overwrite an unrelated repository. Create it as private if absent, and push only reviewed project files without secrets. If authentication is unavailable, continue local work and record the blocker. Do not deploy to production or send real customer messages or payments without explicit configuration and authorization.
 
 ## Starting point
 

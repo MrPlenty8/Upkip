@@ -4,8 +4,8 @@ import string
 
 TEMPLATES: dict[str, tuple[str, str]] = {
     # event: (subject, body)
-    "invite": ("You have been invited to Upkeep", "Hello {name},\n\nSet your password to open your Upkeep account:\n{link}\n\nThe link works once and expires in 7 days."),
-    "reset": ("Reset your Upkeep password", "Hello {name},\n\nSet a new password here:\n{link}\n\nThe link expires in 1 hour. If you did not ask for this, ignore this message."),
+    "invite": ("You have been invited to Upkip", "Hello {name},\n\nSet your password to open your Upkip account:\n{link}\n\nThe link works once and expires in 7 days."),
+    "reset": ("Reset your Upkip password", "Hello {name},\n\nSet a new password here:\n{link}\n\nThe link expires in 1 hour. If you did not ask for this, ignore this message."),
     "rfq_received": ("We received your request {ref}", "Hello {name},\n\nWe received your request {ref}. Our team will review it and reply with a quote or questions."),
     "rfq_info_needed": ("We need more details for {ref}", "Hello {name},\n\nTo quote {ref} we need: {question}\n\nReply to this message or answer in your portal: {link}"),
     "quote_ready": ("Your quote {ref} is ready", "Hello {name},\n\nQuote {ref} is ready. It is valid until {valid_until}.\nReview it here: {link}"),

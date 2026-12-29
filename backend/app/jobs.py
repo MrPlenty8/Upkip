@@ -20,7 +20,7 @@ from app.db import SessionLocal
 from app.models.core import Job, StaffAlert
 from app.providers import PermanentError
 
-log = logging.getLogger("upkeep.jobs")
+log = logging.getLogger("upkip.jobs")
 LEASE = timedelta(minutes=5)
 
 Handler = Callable[[Session, dict], None]

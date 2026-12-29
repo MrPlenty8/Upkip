@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated 2026-12-29. All ten kickoff milestones are built and work end to end with local fakes. **Upkeep is not ready for production**: business decisions and live providers are outstanding.
+Last updated 2026-12-29. All ten kickoff milestones are built and work end to end with local fakes. **Upkip is not ready for production**: business decisions and live providers are outstanding.
 
 ## Audit of the original scaffold
 
@@ -54,7 +54,7 @@ Docker is not installed on the development machine, so containers and the restor
 - No independent security review or penetration test.
 
 **Integrations**
-- Live SMS, WhatsApp, payment and carrier adapters are not written. Their webhooks accept only Upkeep's own signed format.
+- Live SMS, WhatsApp, payment and carrier adapters are not written. Their webhooks accept only Upkip's own signed format.
 - Email replies need an inbound email service that calls the webhook.
 - Supplier offers are typed in by staff; supplier emails are not parsed.
 

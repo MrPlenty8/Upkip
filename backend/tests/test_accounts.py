@@ -37,16 +37,16 @@ def test_login_is_rate_limited(world):
 
 def test_logout_revokes_the_session_server_side(world):
     c = world.login(world.org("A"), "customer_user")
-    token = c.cookies["upkeep_session"]
+    token = c.cookies["upkip_session"]
     ok(c.post("/auth/logout"), 204)
     replay = anonymous()
-    replay.cookies.set("upkeep_session", token)
+    replay.cookies.set("upkip_session", token)
     assert replay.get("/auth/me").status_code == 401
 
 
 def test_unsafe_request_without_client_header_is_blocked(world):
     c = world.staff("sales")
-    del c.headers["X-Upkeep-Client"]
+    del c.headers["X-Upkip-Client"]
     assert c.post("/ops/customers", json={"name": "X"}).status_code == 403
 
 

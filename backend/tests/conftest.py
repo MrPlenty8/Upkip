@@ -9,7 +9,7 @@ if not _url.database.endswith("_test"):
     _url = _url.set(database=f"{_url.database}_test")
 os.environ["DATABASE_URL"] = _url.render_as_string(hide_password=False)
 os.environ["APP_ENV"] = "test"
-os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="upkeep-test-") + "/uploads"
+os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="upkip-test-") + "/uploads"
 os.environ.setdefault("REDIS_URL", "")
 
 import itertools  # noqa: E402
@@ -54,7 +54,7 @@ def db():
 
 
 def anonymous() -> TestClient:
-    return TestClient(app, headers={"X-Upkeep-Client": "test"})
+    return TestClient(app, headers={"X-Upkip-Client": "test"})
 
 
 class World:

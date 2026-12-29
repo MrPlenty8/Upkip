@@ -7,7 +7,7 @@ import redis
 from app.config import get_settings
 from app.errors import RateLimited
 
-log = logging.getLogger("upkeep")
+log = logging.getLogger("upkip")
 _local: dict[str, tuple[int, float]] = {}
 _lock = threading.Lock()
 _client: redis.Redis | None = None

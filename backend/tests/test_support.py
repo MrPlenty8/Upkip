@@ -26,7 +26,7 @@ def open_ticket(client, **data) -> dict:
 
 def hook(kind, signature=None, **payload):
     raw = json.dumps({"external_id": key()} | payload).encode()
-    r = anonymous().post(f"/webhooks/{kind}", content=raw, headers={"X-Upkeep-Signature": signature or webhook_signature(raw)})
+    r = anonymous().post(f"/webhooks/{kind}", content=raw, headers={"X-Upkip-Signature": signature or webhook_signature(raw)})
     jobs.drain()
     return r
 
@@ -45,7 +45,7 @@ def test_ticket_conversation_and_resolution(f, db):
     ok(f.support.post(f"/ops/tickets/{t}/messages", json={"body": "Which order?", "wait_for_customer": True}), 201)
     mine = ok(f.customer.get(f"/portal/tickets/{t}"))
     assert mine["status_label"] == "Waiting for you" and [m["body"] for m in mine["messages"]] == ["Hello", "Which order?"]
-    assert mine["messages"][1]["author"] == "Upkeep support"
+    assert mine["messages"][1]["author"] == "Upkip support"
     ok(f.customer.post(f"/portal/tickets/{t}/messages", json={"body": "The last one"}), 201)
     assert f.support.post(f"/ops/tickets/{t}/resolve", json={"code": "answered"}).status_code == 422
     ok(f.support.post(f"/ops/tickets/{t}/resolve", json={"code": "answered", "summary": "Explained"}))

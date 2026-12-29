@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function PublicHead() {
   return (
     <header className="public-head">
-      <Link className="brand" href="/">Upkeep</Link>
+      <Link className="brand" href="/">Upkip</Link>
       <Link href="/login">Sign in</Link>
     </header>
   );

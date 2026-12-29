@@ -40,7 +40,7 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
             <a className="skip" href="#main">Skip to content</a>
             <div className={`shell ${audience}`}>
               <div className="side">
-                <Link className="brand" href={root}>Upkeep</Link>
+                <Link className="brand" href={root}>Upkip</Link>
                 <nav aria-label="Main">
                   <ul>
                     {nav.filter(([, , p]) => !p || can(p)).map(([href, text]) => {

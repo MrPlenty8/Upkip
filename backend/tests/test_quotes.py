@@ -161,7 +161,7 @@ def test_link_tokens_never_reach_the_logs(f, world, caplog):
     caplog.clear()
     with caplog.at_level(logging.DEBUG):
         ok(world.anon.get(f"/public/quotes/{token}"))
-    assert token not in " ".join(r.getMessage() for r in caplog.records if r.name.startswith("upkeep"))
+    assert token not in " ".join(r.getMessage() for r in caplog.records if r.name.startswith("upkip"))
     assert logging.getLogger("uvicorn.access").disabled
 
 

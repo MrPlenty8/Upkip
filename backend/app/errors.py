@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
-log = logging.getLogger("upkeep")
+log = logging.getLogger("upkip")
 
 
 class DomainError(Exception):

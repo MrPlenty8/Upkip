@@ -9,14 +9,14 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "Upkeep could not be reached. Check your connection and try again.";
+const OFFLINE = "Upkip could not be reached. Check your connection and try again.";
 
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       ...init,
-      headers: { "X-Upkeep-Client": "web", ...init.headers },
+      headers: { "X-Upkip-Client": "web", ...init.headers },
       credentials: "same-origin",
       cache: "no-store",
     });

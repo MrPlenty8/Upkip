@@ -15,7 +15,7 @@ from app.db import engine
 from app.routers import admin, auth, finance, operations, orders, quotes, rfqs, support
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-log = logging.getLogger("upkeep.http")
+log = logging.getLogger("upkip.http")
 # Uvicorn logs raw paths, which can contain link tokens. The middleware below logs safely instead.
 logging.getLogger("uvicorn.access").disabled = True
 
@@ -24,7 +24,7 @@ ENCODERS_BY_TYPE[Decimal] = lambda value: format(value, "f")
 
 _docs = not get_settings().is_production
 app = FastAPI(
-    title="Upkeep API", version="0.2.0",
+    title="Upkip API", version="0.2.0",
     docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None,
 )
 errors.install(app)

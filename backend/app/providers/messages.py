@@ -48,7 +48,7 @@ class SmtpProvider:
         s = get_settings()
         mail = EmailMessage()
         mail["From"], mail["To"], mail["Subject"] = s.email_from, message.to, message.subject
-        mail["Message-ID"] = f"<{message.id}@upkeep>"
+        mail["Message-ID"] = f"<{message.id}@upkip>"
         mail.set_content(message.body)
         try:
             with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as client:

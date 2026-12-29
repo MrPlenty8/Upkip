@@ -1,5 +1,5 @@
 [project]
-name = "upkeep-backend"
+name = "upkip-backend"
 version = "0.2.0"
 description = "Private procurement and in-house fulfillment platform API"
 requires-python = ">=3.12"

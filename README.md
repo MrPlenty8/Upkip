@@ -1,4 +1,4 @@
-# Upkeep
+# Upkip
 
 A private B2B sourcing and fulfillment system. A business asks for a quote, approves it, and follows the order to delivery. Staff source, price, pack, dispatch and support it.
 
@@ -40,13 +40,13 @@ Redis is optional locally. To change settings, copy [infra/.env.example](infra/.
 
 ## Demo accounts
 
-`seed` creates these accounts with the password `upkeep-local-demo`. It refuses to run in production.
+`seed` creates these accounts with the password `upkip-local-demo`. It refuses to run in production.
 
 | Account | Role |
 |---|---|
 | `buyer@demo-mining.example` | Customer administrator: approves quotes, sees invoices |
 | `site@demo-mining.example` | Customer user |
-| `sales@`, `sourcing@`, `warehouse@`, `support@`, `ops-manager@`, `finance@`, `sysadmin@upkeep.example` | Staff |
+| `sales@`, `sourcing@`, `warehouse@`, `support@`, `ops-manager@`, `finance@`, `sysadmin@upkip.example` | Staff |
 
 Fake messages are saved as JSON files in `backend/var/fake-outbox/` (`/data/fake-outbox` in Docker).
 

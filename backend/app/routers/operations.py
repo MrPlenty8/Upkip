@@ -31,14 +31,14 @@ MAX_WEBHOOK_BYTES = 256 * 1024
 @router.post("/webhooks/{kind}", status_code=202)
 async def webhook(
     kind: Literal["message", "receipt", "tracking", "payment"], request: Request,
-    x_upkeep_signature: Annotated[str, Header()] = "",
+    x_upkip_signature: Annotated[str, Header()] = "",
 ):
     raw = b""
     async for chunk in request.stream():
         raw += chunk
         if len(raw) > MAX_WEBHOOK_BYTES:
             raise Invalid("Payload too large.")
-    if not hmac.compare_digest(webhook_signature(raw).encode(), x_upkeep_signature.encode()):
+    if not hmac.compare_digest(webhook_signature(raw).encode(), x_upkip_signature.encode()):
         raise Unauthenticated("Invalid signature.")
     try:
         payload = json.loads(raw)

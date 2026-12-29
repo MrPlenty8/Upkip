@@ -16,8 +16,8 @@ from app.models.core import AuthSession, Membership, Organization, User
 from app.permissions import permissions_for
 from app.security import sha256
 
-COOKIE = "upkeep_session"
-CSRF_HEADER = "x-upkeep-client"
+COOKIE = "upkip_session"
+CSRF_HEADER = "x-upkip-client"
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
@@ -57,9 +57,9 @@ def load_principal(db: Session, token: str | None) -> Principal | None:
 
 
 def current_principal(
-    request: Request, db: Db, upkeep_session: Annotated[str | None, Cookie()] = None
+    request: Request, db: Db, upkip_session: Annotated[str | None, Cookie()] = None
 ) -> Principal:
-    principal = load_principal(db, upkeep_session)
+    principal = load_principal(db, upkip_session)
     if principal is None:
         raise Unauthenticated
     # A cross-site form cannot set a custom header, so this blocks CSRF.
