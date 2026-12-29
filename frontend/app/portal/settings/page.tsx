@@ -13,7 +13,7 @@ function Team() {
   const state = useApi<Member[]>("/portal/team");
   return (
     <Section title="Team">
-      <Loaded state={state}>{(rows) => <People members={rows} base="/portal/team" invite="/portal/team" roles={["customer_admin", "customer_user"]} reload={state.reload} self={me.email} />}</Loaded>
+      <Loaded state={state}>{(rows) => <People members={rows} base="/portal/team" invite="/portal/team" roles={["client"]} reload={state.reload} self={me.email} />}</Loaded>
     </Section>
   );
 }

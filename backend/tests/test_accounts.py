@@ -9,7 +9,6 @@ from sqlalchemy.exc import DBAPIError
 from app import jobs
 from app.config import Settings, get_settings
 from app.models.core import AuditLog, OutboundMessage
-from app.permissions import STAFF_ROLES
 
 
 def outbox(address: str) -> list[dict]:
@@ -23,7 +22,7 @@ def token_from(message: dict) -> str:
 
 
 def test_login_rejects_bad_password_and_unknown_user_identically(world):
-    c = world.staff("sales")
+    c = world.staff("admin")
     a = world.anon.post("/auth/login", json={"email": c.email, "password": "wrong"})
     b = world.anon.post("/auth/login", json={"email": "nobody@example.com", "password": "wrong"})
     assert a.status_code == b.status_code == 401
@@ -36,7 +35,7 @@ def test_login_is_rate_limited(world):
 
 
 def test_logout_revokes_the_session_server_side(world):
-    c = world.login(world.org("A"), "customer_user")
+    c = world.login(world.org("A"), "client")
     token = c.cookies["upkip_session"]
     ok(c.post("/auth/logout"), 204)
     replay = anonymous()
@@ -45,14 +44,14 @@ def test_logout_revokes_the_session_server_side(world):
 
 
 def test_unsafe_request_without_client_header_is_blocked(world):
-    c = world.staff("sales")
+    c = world.staff("admin")
     del c.headers["X-Upkip-Client"]
     assert c.post("/ops/customers", json={"name": "X"}).status_code == 403
 
 
 def test_customer_invitation_sets_password_once_and_signs_in(world):
     org = world.org("Acme")
-    ok(world.staff("sales").post(f"/ops/customers/{org}/invite", json={"email": "New@Acme.example", "name": "New", "role": "customer_admin"}), 201)
+    ok(world.staff("admin").post(f"/ops/customers/{org}/invite", json={"email": "New@Acme.example", "name": "New", "role": "client"}), 201)
     jobs.drain()
     token = token_from(outbox("new@acme.example")[-1])
     weak = world.anon.post("/auth/password/set", json={"token": token, "password": "short"})
@@ -64,13 +63,13 @@ def test_customer_invitation_sets_password_once_and_signs_in(world):
 
 
 def test_tampered_link_is_rejected(world, db):
-    world.staff("sales").post(f"/ops/customers/{world.org('A')}/invite", json={"email": "t@a.example", "name": "T", "role": "customer_user"})
+    world.staff("admin").post(f"/ops/customers/{world.org('A')}/invite", json={"email": "t@a.example", "name": "T", "role": "client"})
     link = db.scalar(select(OutboundMessage)).link_id
     assert world.anon.post("/auth/password/set", json={"token": f"{link.hex}.{'0' * 64}", "password": PASSWORD}).status_code == 410
 
 
 def test_password_reset_does_not_reveal_accounts_and_revokes_sessions(world):
-    c = world.login(world.org("A"), "customer_user")
+    c = world.login(world.org("A"), "client")
     known = world.anon.post("/auth/password/request", json={"email": c.email})
     unknown = world.anon.post("/auth/password/request", json={"email": "nobody@example.com"})
     assert (known.status_code, known.json()) == (unknown.status_code, unknown.json())
@@ -81,44 +80,43 @@ def test_password_reset_does_not_reveal_accounts_and_revokes_sessions(world):
 
 
 def test_customer_cannot_reach_staff_endpoints_and_staff_cannot_use_portal(world):
-    customer = world.login(world.org("A"), "customer_admin")
+    customer = world.login(world.org("A"), "client")
     for path in ("/ops/customers", "/ops/staff", "/ops/audit"):
         assert customer.get(path).status_code == 403, path
         assert anonymous().get(path).status_code == 401, path
-    assert world.staff("sysadmin").get("/portal/team").status_code == 403
+    assert world.staff("admin").get("/portal/team").status_code == 403
 
 
-@pytest.mark.parametrize("role", sorted(STAFF_ROLES))
-def test_only_sysadmin_manages_staff(world, role):
-    r = world.staff(role).post("/ops/staff", json={"email": f"n-{role}@example.com", "name": "N", "role": "support"})
-    assert r.status_code == (201 if role == "sysadmin" else 403)
-
+def test_only_admins_manage_staff(world):
+    body = {"email": "n@example.com", "name": "N", "role": "admin"}
+    assert world.login(world.org("A"), "client").post("/ops/staff", json=body).status_code == 403
+    assert world.staff("admin").post("/ops/staff", json=body).status_code == 201
 
 def test_team_management_is_limited_to_own_organization(world):
     a, b = world.org("A"), world.org("B")
-    admin_a, user_b = world.login(a, "customer_admin"), world.login(b, "customer_user")
-    b_member = next(m for m in world.staff("sales").get(f"/ops/customers/{b}").json()["members"])
+    admin_a, user_b = world.login(a, "client"), world.login(b, "client")
+    b_member = next(m for m in world.staff("admin").get(f"/ops/customers/{b}").json()["members"])
     assert admin_a.patch(f"/portal/team/{b_member['id']}", json={"is_active": False}).status_code == 404
     assert [m["email"] for m in admin_a.get("/portal/team").json()] == [admin_a.email]
-    assert user_b.get("/portal/team").status_code == 403
+    assert [m["email"] for m in user_b.get("/portal/team").json()] == [user_b.email]
     assert admin_a.post("/portal/team", json={"email": "x@a.example", "name": "X", "role": "sysadmin"}).status_code == 422
 
 
 def test_customer_org_cannot_be_given_a_staff_role(world):
-    r = world.staff("sales").post(f"/ops/customers/{world.org('A')}/invite", json={"email": "x@a.example", "name": "X", "role": "finance"})
+    r = world.staff("admin").post(f"/ops/customers/{world.org('A')}/invite", json={"email": "x@a.example", "name": "X", "role": "finance"})
     assert r.status_code == 422
 
 
 def test_deactivated_member_loses_access_immediately(world):
     org = world.org("A")
-    admin, user = world.login(org, "customer_admin"), world.login(org, "customer_user")
+    admin, user = world.login(org, "client"), world.login(org, "client")
     member = next(m for m in admin.get("/portal/team").json() if m["email"] == user.email)
     ok(admin.patch(f"/portal/team/{member['id']}", json={"is_active": False}))
     assert user.get("/auth/me").status_code == 401
 
 
 def test_changes_are_audited_and_log_is_append_only(world, db):
-    ok(world.staff("sales").post("/ops/customers", json={"name": "Audited"}), 201)
+    ok(world.staff("admin").post("/ops/customers", json={"name": "Audited"}), 201)
     entry = db.scalar(select(AuditLog).where(AuditLog.action == "customer.created"))
     assert entry.data["name"] == "Audited" and entry.actor_user_id and entry.request_id
     for statement in ("UPDATE audit_log SET actor='x'", "DELETE FROM audit_log"):

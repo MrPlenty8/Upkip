@@ -42,7 +42,7 @@ def request(db: Session, me: Principal, order: Order, reason: str, lines: list[t
                         reason=reason, lines=[ReturnLine(order_line_id=i, quantity=q) for i, q in lines])
     db.add(row)
     audit.record(db, me, "return.requested", row, ref=row.ref, order=order.ref)
-    jobs.alert(db, "return_new", f"Return {row.ref} for {order.ref}", row, owner_role="support")
+    jobs.alert(db, "return_new", f"Return {row.ref} for {order.ref}", row, owner_role="admin")
     return row
 
 
@@ -88,7 +88,7 @@ def inspect(db: Session, me: Principal, row: ReturnRequest, dispositions: dict[U
     row.status, row.inspection_note = "inspected", note
     fulfillment.finish_task(db, row.order, "inspect_return", me, subject_id=row.id)
     audit.record(db, me, "return.inspected", row, dispositions=list(dispositions.values()))
-    jobs.alert(db, "return_inspected", f"Decide the outcome of {row.ref}", row, owner_role="support")
+    jobs.alert(db, "return_inspected", f"Decide the outcome of {row.ref}", row, owner_role="admin")
 
 
 def resolve(db: Session, me: Principal, row: ReturnRequest, resolution: str, note: str) -> None:
@@ -97,7 +97,7 @@ def resolve(db: Session, me: Principal, row: ReturnRequest, resolution: str, not
     row.status, row.resolution, row.customer_note = "resolved", resolution, note
     audit.record(db, me, "return.resolved", row, resolution=resolution)
     if resolution in ("refund", "credit"):
-        jobs.alert(db, "refund_due", f"{resolution.capitalize()} due for {row.ref}", row, owner_role="finance", severity="high")
+        jobs.alert(db, "refund_due", f"{resolution.capitalize()} due for {row.ref}", row, owner_role="admin", severity="high")
     elif resolution == "replacement":
-        jobs.alert(db, "replacement_due", f"Send a replacement for {row.ref}", row, owner_role="ops_manager", severity="high")
+        jobs.alert(db, "replacement_due", f"Send a replacement for {row.ref}", row, owner_role="admin", severity="high")
     _tell(db, row, "return_resolved")

@@ -41,7 +41,7 @@ def issue(db: Session, me: Principal, invoice: Invoice) -> None:
     invoice.status, invoice.issued_at = "issued", now()
     audit.record(db, me, "invoice.issued", invoice)
     if payment_provider():
-        jobs.enqueue(db, "create_payment_link", {"invoice_id": str(invoice.id)}, owner_role="finance",
+        jobs.enqueue(db, "create_payment_link", {"invoice_id": str(invoice.id)}, owner_role="admin",
                      dedupe_key=f"paylink:{invoice.id}")
     notify(db, "invoice_issued", contact_for(db, invoice.order), invoice, org_id=invoice.org_id, ref=invoice.ref,
            path=f"/portal/invoices/{invoice.id}")

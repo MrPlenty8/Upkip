@@ -39,7 +39,7 @@ def _insert_message(db: Session, **values) -> None:
         .on_conflict_do_nothing(index_elements=["idempotency_key"])
     ).rowcount
     if inserted and values["status"] == "queued":
-        jobs.enqueue(db, "send_message", {"message_id": str(message_id)}, owner_role="ops_manager",
+        jobs.enqueue(db, "send_message", {"message_id": str(message_id)}, owner_role="admin",
                      dedupe_key=f"send:{message_id}")
 
 

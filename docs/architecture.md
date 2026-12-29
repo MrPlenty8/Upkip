@@ -51,7 +51,7 @@ An inbound message joins a ticket only if it carries the ticket's secure code, o
 | The operating company is one internal organization; customers are the tenants | Matches the operating model |
 | One login belongs to one organization | Mixing staff and customer access on one login is unsafe |
 | Only a Customer Admin approves quotes in the portal; anyone holding the secure link can approve too | The workflow requires a secure link; the name, email and address used are recorded |
-| Operations or finance approves quotes; finance alone below 15% margin, or above ZAR 250,000 or USD 15,000 | Starting values, set by environment variables. Please confirm |
+| Two roles only, admin and client. An admin may approve their own quote; margins below 15% or totals above ZAR 250,000 or USD 15,000 are flagged, not blocked | Chosen by the owner for simplicity |
 | Nobody approves a quote they prepared | Separation of duties |
 | Exchange rates are typed on each quote line | No rate source has been chosen |
 | Deadlines count Monday to Friday, 08:00 to 17:00, Johannesburg time | Starting values, configurable |

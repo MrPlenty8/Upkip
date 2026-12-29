@@ -55,7 +55,7 @@ def open_ticket(
     tell: bool = True,
 ) -> Ticket:
     links = _link_ids(db, org_id, order_id, order_line_id, shipment_id, package_id)
-    assignee = least_loaded(db, "support", Ticket.assignee_id, Ticket.status != "resolved")
+    assignee = least_loaded(db, "admin", Ticket.assignee_id, Ticket.status != "resolved")
     ticket = Ticket(
         ref=next_ref(db, "TKT"), org_id=org_id, category=category, priority=priority or CATEGORY_PRIORITY[category],
         subject=subject, opened_by_id=opened_by.id if opened_by else None, dedupe_key=dedupe, created_at=now(),
@@ -67,7 +67,7 @@ def open_ticket(
     db.add(TicketMessage(ticket_id=ticket.id, author_id=opened_by.id if opened_by else None, body=body, channel=channel,
                          author_name=author_name or (opened_by.name if opened_by else "Upkip"), from_customer=from_customer))
     audit.record(db, actor, "ticket.opened", ticket, ref=ticket.ref, category=category, priority=ticket.priority)
-    jobs.alert(db, "ticket_new", f"{ticket.ref}: {subject}", ticket, owner_role="support", assignee_id=ticket.assignee_id,
+    jobs.alert(db, "ticket_new", f"{ticket.ref}: {subject}", ticket, owner_role="admin", assignee_id=ticket.assignee_id,
                severity="high" if ticket.priority in ("high", "urgent") else "normal")
     if tell:
         tell_customer(db, ticket, "ticket_opened")
@@ -112,7 +112,7 @@ def customer_reply(db: Session, ticket: Ticket, body: str, *, author_name: str, 
         ticket.resolution_due += now() - ticket.waiting_since  # the clock stops while we wait for the customer
     ticket.waiting_since = None
     audit.record(db, actor, "ticket.customer_replied", ticket, channel=channel)
-    jobs.alert(db, "ticket_reply", f"New reply on {ticket.ref}", ticket, owner_role="support",
+    jobs.alert(db, "ticket_reply", f"New reply on {ticket.ref}", ticket, owner_role="admin",
                assignee_id=ticket.assignee_id, dedupe=str(message.id))
     return message
 

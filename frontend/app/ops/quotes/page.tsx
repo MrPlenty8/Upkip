@@ -15,7 +15,7 @@ export default function Quotes() {
       <PageHead title="Quotes"><Filter value={show} onChange={setShow} options={["all", "draft", "pending_approval", "sent", "revision_requested", "accepted", "declined", "expired"]} /></PageHead>
       <Loaded state={state}>{(rows) => (
         <Table caption="Quotes" head={["Quote", "Customer", "Status", "Total", "Margin", "Valid until", "Approval"]} empty="No quotes here."
-          rows={rows.map((v) => [<Link key="l" href={`/ops/quotes/${v.id}`}>{v.ref} version {v.version}</Link>, v.customer, <Status key="s" value={v.status} />, money(v.total, v.currency), `${v.margin_pct}%`, date(v.valid_until), v.status === "pending_approval" ? (v.needs_exception_approval ? "Finance" : "Operations or finance") : "Not needed now"])} />
+          rows={rows.map((v) => [<Link key="l" href={`/ops/quotes/${v.id}`}>{v.ref} version {v.version}</Link>, v.customer, <Status key="s" value={v.status} />, money(v.total, v.currency), `${v.margin_pct}%`, date(v.valid_until), v.status === "pending_approval" ? "Admin" : "Not needed now"])} />
       )}</Loaded>
     </>
   );

@@ -14,7 +14,7 @@ from app import audit, jobs
 from app.clock import now
 from app.config import get_settings
 from app.context import Principal
-from app.errors import Conflict, Forbidden, Invalid
+from app.errors import Conflict, Invalid
 from app.models.core import AccessLink
 from app.models.fulfillment import InventoryItem, Order
 from app.models.quoting import Quote, QuoteDecision, QuoteLine, QuoteVersion, SupplierRequest
@@ -171,18 +171,13 @@ def submit(db: Session, me: Principal, version: QuoteVersion) -> None:
     version.needs_exception_approval = bool(version.approval_reasons)
     version.status, version.submitted_by_id, version.review_note = "pending_approval", me.user.id, None
     audit.record(db, me, "quote.submitted", version, org_id=quote.org_id, reasons=version.approval_reasons)
-    role = "finance" if version.needs_exception_approval else "ops_manager"
-    jobs.alert(db, "quote_approval", f"Approve quote {quote.ref} v{version.version}", version, owner_role=role,
+    jobs.alert(db, "quote_approval", f"Approve quote {quote.ref} v{version.version}", version, owner_role="admin",
                dedupe=now().isoformat())
 
 
 def _check_approver(me: Principal, version: QuoteVersion) -> None:
     if version.status != "pending_approval":
         raise Conflict("This version is not waiting for approval.")
-    if me.user.id in (version.submitted_by_id, version.created_by_id):
-        raise Forbidden("Someone else must approve a quote you prepared.")
-    if version.needs_exception_approval and not me.can("quote.approve_exception"):
-        raise Forbidden("Finance must approve this quote: " + "; ".join(version.approval_reasons) + ".")
 
 
 def approve_and_send(db: Session, me: Principal, version: QuoteVersion, note: str) -> None:
@@ -213,7 +208,7 @@ def reject(db: Session, me: Principal, version: QuoteVersion, note: str) -> None
     version.status, version.review_note = "draft", note
     audit.record(db, me, "quote.rejected", version, org_id=quote.org_id, note=note)
     jobs.alert(db, "quote_rejected", f"Quote {quote.ref} v{version.version} needs changes", version,
-               owner_role="sales", assignee_id=version.submitted_by_id, dedupe=now().isoformat())
+               owner_role="admin", assignee_id=version.submitted_by_id, dedupe=now().isoformat())
 
 
 def _revoke_link(db: Session, version: QuoteVersion) -> None:
@@ -266,7 +261,7 @@ def accept(db: Session, version: QuoteVersion, data: Decision, *, actor: Princip
     order = fulfillment.create_order(db, quote, version, data.po_number, actor)
     audit.record(db, actor, "quote.accepted", version, org_id=quote.org_id, order=order.ref, via=who["via"], by=who["email"],
                  snapshot=version.snapshot_hash)
-    jobs.alert(db, "quote_accepted", f"{quote.ref} accepted; {order.ref} created", order, owner_role="ops_manager")
+    jobs.alert(db, "quote_accepted", f"{quote.ref} accepted; {order.ref} created", order, owner_role="admin")
     notify(db, "quote_accepted", contact(quote.rfq), version, org_id=quote.org_id, ref=quote.ref, order_ref=order.ref)
     return order
 
@@ -283,5 +278,5 @@ def refuse(db: Session, version: QuoteVersion, decision: str, data: Decision, *,
     quote.rfq.status = "lost" if decision == "declined" else "sourcing"
     audit.record(db, actor, f"quote.{decision}", version, org_id=quote.org_id, via=who["via"], by=who["email"])
     what = "declined" if decision == "declined" else "needs a revision"
-    jobs.alert(db, f"quote_{decision}", f"Quote {quote.ref} {what}", version, owner_role="sales",
+    jobs.alert(db, f"quote_{decision}", f"Quote {quote.ref} {what}", version, owner_role="admin",
                assignee_id=quote.rfq.owner_id)

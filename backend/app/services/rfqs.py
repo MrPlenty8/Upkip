@@ -78,7 +78,7 @@ def _create(db: Session, data: RfqIn, files, *, actor, org_id, source: str, key:
         if existing.contact_email != person["contact_email"] or existing.org_id != org_id and source == "portal":
             raise Conflict("This submission key was already used.")
         return existing
-    owner = least_loaded(db, "sales", Rfq.owner_id, Rfq.status.in_(OPEN))
+    owner = least_loaded(db, "admin", Rfq.owner_id, Rfq.status.in_(OPEN))
     rfq = Rfq(
         ref=next_ref(db, "REQ"), org_id=org_id, source=source, idempotency_key=key,
         owner_id=owner.id if owner else None, due_at=add_business_minutes(now(), REVIEW_MINUTES),
@@ -89,7 +89,7 @@ def _create(db: Session, data: RfqIn, files, *, actor, org_id, source: str, key:
     documents.store(db, files, rfq, "rfq_attachment", org_id=org_id, customer_visible=True,
                     uploaded_by_id=None if isinstance(actor, str) else actor.user.id)
     audit.record(db, actor, "rfq.submitted", rfq, ref=rfq.ref, source=source, items=len(rfq.items), files=len(files))
-    jobs.alert(db, "rfq_new", f"New request {rfq.ref} from {rfq.company_name}", rfq, owner_role="sales",
+    jobs.alert(db, "rfq_new", f"New request {rfq.ref} from {rfq.company_name}", rfq, owner_role="admin",
                assignee_id=rfq.owner_id)
     notify(db, "rfq_received", contact(rfq), rfq, org_id=org_id, ref=rfq.ref)
     return rfq
@@ -160,7 +160,7 @@ def customer_reply(db: Session, me: Principal, rfq: Rfq, body: str) -> None:
         rfq.status, rfq.resume_status = rfq.resume_status or "new", None
         rfq.due_at = add_business_minutes(now(), REVIEW_MINUTES)
     db.flush()
-    jobs.alert(db, "rfq_reply", f"{rfq.company_name} replied on {rfq.ref}", rfq, owner_role="sales",
+    jobs.alert(db, "rfq_reply", f"{rfq.company_name} replied on {rfq.ref}", rfq, owner_role="admin",
                assignee_id=rfq.owner_id, dedupe=str(message.id))
 
 

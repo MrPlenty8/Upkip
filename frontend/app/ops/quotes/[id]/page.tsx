@@ -20,14 +20,13 @@ function Editor({ v, onSaved }: { v: QuoteVersion; onSaved: (v: QuoteVersion) =>
 
 export default function QuoteDetail() {
   const { id } = useParams<{ id: string }>();
-  const { me, can } = useSession();
+  const { can } = useSession();
   const [link, setLink] = useState("");
   const state = useApi<QuoteVersion>(`/ops/quotes/${id}`);
   const act = (name: string) => async (v: object = {}) => state.setData(await post<QuoteVersion>(`/ops/quotes/${id}/${name}`, v));
   return (
     <Loaded state={state}>{(v) => {
-      const prepared = [v.created_by_id, v.submitted_by_id].includes(me.id);
-      const mayApprove = can("quote.approve") && !prepared && (!v.needs_exception_approval || can("quote.approve_exception"));
+      const mayApprove = can("quote.approve");
       return (
         <>
           <PageHead title={`${v.ref} version ${v.version}`} back={[`/ops/rfqs/${v.rfq.id}`, `Request ${v.rfq.ref}`]}><Status value={v.status} /></PageHead>
@@ -35,13 +34,13 @@ export default function QuoteDetail() {
           <Facts items={[["Customer", v.customer], ["Total", money(v.total, v.currency)], ["Our cost", money(v.total_cost, v.currency)], ["Margin", `${v.margin_pct}%`], ["Valid until", date(v.valid_until)], ["Expected delivery", date(v.expected_delivery)], ["Filled from", v.fulfillment_mode === "owned" ? "Our own stock" : "Bought after approval"]]} />
           {v.status === "pending_approval" && (
             <Section title="Approval">
-              {v.approval_reasons.length > 0 && <div className="notice warn"><p>Finance must approve: {v.approval_reasons.join(". ")}.</p></div>}
+              {v.approval_reasons.length > 0 && <div className="notice warn"><p>Check before approving: {v.approval_reasons.join(". ")}.</p></div>}
               {mayApprove ? (
                 <>
                   <ActionForm submit="Approve and send to customer" fields={[{ name: "note", label: "Note" }]} onSubmit={act("approve")} />
                   <Reveal title="Send back for changes"><ActionForm submit="Send back" fields={[{ name: "note", label: "What needs to change?", type: "textarea", required: true }]} onSubmit={act("reject")} /></Reveal>
                 </>
-              ) : <p>{prepared ? "Someone else must approve a quote you prepared." : "Waiting for an approver."}</p>}
+              ) : <p>Waiting for an approver.</p>}
             </Section>
           )}
           {v.status === "sent" && can("quote.manage") && (

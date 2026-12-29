@@ -45,7 +45,7 @@ def test_every_private_route_declares_the_right_guard():
 
 
 def test_guards_refuse_the_wrong_audience(world):
-    customer, admin_user = world.login(world.org("A"), "customer_admin"), world.staff("sysadmin")
+    customer, admin_user = world.login(world.org("A"), "client"), world.staff("admin")
     for client, prefix in ((customer, "/ops/"), (admin_user, "/portal/")):
         for method, path in calls(prefix):
             if method == "GET":

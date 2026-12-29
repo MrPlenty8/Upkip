@@ -30,30 +30,26 @@ def test_totals_and_margin_are_computed_on_the_server(f):
 
 def test_foreign_cost_needs_an_exchange_rate(f):
     line = {"cost_currency": "USD", "unit_cost": "5"}
-    r = f.sales.post(f"/ops/rfqs/{f.rfq_id}/quote-versions", json=f.version_data(line=line))
+    r = f.admin.post(f"/ops/rfqs/{f.rfq_id}/quote-versions", json=f.version_data(line=line))
     assert r.status_code == 422 and "lines.0.fx_rate" in r.json()["error"]["fields"]
     assert f.draft(line=line | {"fx_rate": "18.5"})["total_cost"] == "975.00"
 
 
-def test_preparer_cannot_approve_and_sales_never_can(f, world):
-    v = ok(f.ops_manager.post(f"/ops/rfqs/{f.rfq_id}/quote-versions", json=f.version_data()), 201)["id"]
-    ok(f.ops_manager.post(f"/ops/quotes/{v}/submit"))
-    assert f.ops_manager.post(f"/ops/quotes/{v}/approve", json={}).status_code == 403
-    assert f.sales.post(f"/ops/quotes/{v}/approve", json={}).status_code == 403
-    ok(f.finance.post(f"/ops/quotes/{v}/approve", json={}))
-
+def test_an_admin_approves_their_own_quote_and_a_client_cannot(f):
+    v = f.draft()["id"]
+    ok(f.admin.post(f"/ops/quotes/{v}/submit"))
+    assert f.customer.post(f"/ops/quotes/{v}/approve", json={}).status_code == 403
+    ok(f.admin.post(f"/ops/quotes/{v}/approve", json={}))
 
 @pytest.mark.parametrize("changes", [{"line": {"unit_price": "80"}}, {"line": {"unit_price": "90000"}}])
-def test_low_margin_and_high_value_need_finance(f, changes):
+def test_low_margin_and_high_value_are_flagged(f, changes):
     v = f.draft(**changes)["id"]
-    assert ok(f.sales.post(f"/ops/quotes/{v}/submit"))["approval_reasons"]
-    assert f.ops_manager.post(f"/ops/quotes/{v}/approve", json={}).status_code == 403
-    ok(f.finance.post(f"/ops/quotes/{v}/approve", json={}))
-
+    assert ok(f.admin.post(f"/ops/quotes/{v}/submit"))["approval_reasons"]
+    ok(f.admin.post(f"/ops/quotes/{v}/approve", json={}))
 
 def test_customer_sees_nothing_before_approval(f):
     v = f.draft()["id"]
-    ok(f.sales.post(f"/ops/quotes/{v}/submit"))
+    ok(f.admin.post(f"/ops/quotes/{v}/submit"))
     assert f.customer.get("/portal/quotes").json() == []
     assert f.customer.get(f"/portal/quotes/{v}").status_code == 404
     assert f.decide(v).status_code == 404
@@ -61,17 +57,17 @@ def test_customer_sees_nothing_before_approval(f):
 
 def test_rejection_returns_a_draft_with_the_reason(f):
     v = f.draft()["id"]
-    ok(f.sales.post(f"/ops/quotes/{v}/submit"))
-    assert f.sales.put(f"/ops/quotes/{v}", json=f.version_data()).status_code == 409
-    r = ok(f.ops_manager.post(f"/ops/quotes/{v}/reject", json={"note": "Raise freight"}))
+    ok(f.admin.post(f"/ops/quotes/{v}/submit"))
+    assert f.admin.put(f"/ops/quotes/{v}", json=f.version_data()).status_code == 409
+    r = ok(f.admin.post(f"/ops/quotes/{v}/reject", json={"note": "Raise freight"}))
     assert (r["status"], r["review_note"]) == ("draft", "Raise freight")
-    ok(f.sales.put(f"/ops/quotes/{v}", json=f.version_data(freight_price="200")))
+    ok(f.admin.put(f"/ops/quotes/{v}", json=f.version_data(freight_price="200")))
 
 
 def test_supplier_name_is_blocked_from_customer_text(f):
     f.offer()
     v = f.draft(assumptions=f"Ships from {SUPPLIER.upper()}.")["id"]
-    r = f.sales.post(f"/ops/quotes/{v}/submit")
+    r = f.admin.post(f"/ops/quotes/{v}/submit")
     assert r.status_code == 422 and r.json()["error"]["code"] == "private_text"
 
 
@@ -103,7 +99,7 @@ def test_accepted_version_is_frozen_in_the_database(f, db):
 
 def test_new_version_replaces_the_old_one_and_kills_its_link(f, world):
     first = f.sent()
-    old = ok(f.sales.post(f"/ops/quotes/{first}/link"))["url"].rsplit("/", 1)[1]
+    old = ok(f.admin.post(f"/ops/quotes/{first}/link"))["url"].rsplit("/", 1)[1]
     ok(f.decide(first, "revision_requested", comment="Cheaper please"))
     second = f.sent(freight_price="0")
     assert world.anon.get(f"/public/quotes/{old}").status_code == 410
@@ -113,7 +109,7 @@ def test_new_version_replaces_the_old_one_and_kills_its_link(f, world):
 
 def test_secure_link_shows_and_accepts_without_an_account(f, world):
     v = f.sent()
-    token = ok(f.sales.post(f"/ops/quotes/{v}/link"))["url"].rsplit("/", 1)[1]
+    token = ok(f.admin.post(f"/ops/quotes/{v}/link"))["url"].rsplit("/", 1)[1]
     assert COST not in world.anon.get(f"/public/quotes/{token}").text
     data = {"decision": "accepted", "name": "Ann", "email": "ann@example.com", "po_number": "PO-9"}
     r = ok(world.anon.post(f"/public/quotes/{token}/decision", data={"payload": json.dumps(data)},
@@ -132,32 +128,28 @@ def test_expired_quote_cannot_be_accepted(f, db):
     assert r.status_code == 409 and r.json()["error"]["code"] == "quote_expired"
 
 
-def test_customer_user_and_other_tenant_cannot_accept(f, world):
+def test_other_tenant_cannot_accept(f, world):
     v = f.sent()
-    assert f.decide(v, client=world.login(f.org, "customer_user")).status_code == 403
-    other = world.login(world.org("B"), "customer_admin")
+    other = world.login(world.org("B"), "client")
     assert f.decide(v, client=other).status_code == 404
     assert other.get(f"/portal/quotes/{v}").status_code == 404
 
 
 def test_decline_closes_the_request(f):
     ok(f.decide(f.sent(), "declined", comment="Too slow"))
-    assert ok(f.sales.get(f"/ops/rfqs/{f.rfq_id}"))["status"] == "lost"
+    assert ok(f.admin.get(f"/ops/rfqs/{f.rfq_id}"))["status"] == "lost"
 
 
-@pytest.mark.parametrize("role", ["warehouse", "support"])
-def test_costs_and_suppliers_are_hidden_from_other_staff(f, role):
+def test_costs_and_suppliers_are_hidden_from_clients(f):
     f.offer()
     v = f.draft()["id"]
-    c = getattr(f, role)
     for path in ("/ops/suppliers", f"/ops/rfqs/{f.rfq_id}/supplier-requests", f"/ops/quotes/{v}", "/ops/quotes"):
-        assert c.get(path).status_code == 403
-
+        assert f.customer.get(path).status_code == 403
 
 def test_link_tokens_never_reach_the_logs(f, world, caplog):
     import logging
 
-    token = ok(f.sales.post(f"/ops/quotes/{f.sent()}/link"))["url"].rsplit("/", 1)[1]
+    token = ok(f.admin.post(f"/ops/quotes/{f.sent()}/link"))["url"].rsplit("/", 1)[1]
     caplog.clear()
     with caplog.at_level(logging.DEBUG):
         ok(world.anon.get(f"/public/quotes/{token}"))

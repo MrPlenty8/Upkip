@@ -32,7 +32,7 @@ def portal_payload():
 
 
 def test_public_request_is_queued_owned_and_acknowledged(world, db):
-    sales = world.staff("sales")
+    sales = world.staff("admin")
     ref = ok(submit(world.anon, files=[("spec.pdf", PDF)]), 201)["ref"]
     assert ref.startswith("REQ-") and len(ref) == 15
     row = ok(sales.get("/ops/rfqs"))[0]
@@ -82,10 +82,10 @@ def test_bot_field_silently_discards(world, db):
 
 def test_public_request_is_never_auto_attached_to_a_customer(world):
     org = world.org("Kivu Mining")
-    member = world.login(org, "customer_admin", email="ann@kivu.example")
+    member = world.login(org, "client", email="ann@kivu.example")
     submit(world.anon)
     assert member.get("/portal/rfqs").json() == []
-    sales = world.staff("sales")
+    sales = world.staff("admin")
     rfq = sales.get("/ops/rfqs").json()[0]
     assert ok(sales.get(f"/ops/rfqs/{rfq['id']}"))["suggested_customer"]["id"] == org
     ok(sales.post(f"/ops/rfqs/{rfq['id']}/customer", json={"org_id": org}))
@@ -94,7 +94,7 @@ def test_public_request_is_never_auto_attached_to_a_customer(world):
 
 def test_customer_question_and_answer(world, db):
     org = world.org("A")
-    c, sales = world.login(org, "customer_user"), world.staff("sales")
+    c, sales = world.login(org, "client"), world.staff("admin")
     rfq = ok(submit(c, portal_payload(), path="/portal/rfqs"), 201)["id"]
     ok(sales.post(f"/ops/rfqs/{rfq}/notes", json={"body": "SECRET internal note"}), 201)
     ok(sales.post(f"/ops/rfqs/{rfq}/request-info", json={"body": "Which voltage?"}))
@@ -105,7 +105,7 @@ def test_customer_question_and_answer(world, db):
 
 
 def test_other_tenants_cannot_see_requests_or_files(world):
-    a, b = world.login(world.org("A"), "customer_admin"), world.login(world.org("B"), "customer_admin")
+    a, b = world.login(world.org("A"), "client"), world.login(world.org("B"), "client")
     rfq = submit(a, portal_payload(), path="/portal/rfqs", files=[("spec.pdf", PDF)]).json()["id"]
     doc = a.get(f"/portal/rfqs/{rfq}").json()["documents"][0]["id"]
     r = a.get(f"/portal/documents/{doc}")
@@ -119,11 +119,11 @@ def test_other_tenants_cannot_see_requests_or_files(world):
         assert call.status_code == 404
 
 
-def test_staff_without_rfq_permission_are_refused(world):
+def test_clients_cannot_open_the_staff_queue_or_files(world):
     submit(world.anon, files=[("spec.pdf", PDF)])
-    rfq = world.staff("sales").get("/ops/rfqs").json()[0]["id"]
-    doc = world.staff("sales").get(f"/ops/rfqs/{rfq}").json()["documents"][0]["id"]
-    for role in ("warehouse", "support"):
-        assert world.staff(role).get("/ops/rfqs").status_code == 403
-        assert world.staff(role).get(f"/ops/documents/{doc}").status_code == 403
-    assert world.staff("sourcing").post(f"/ops/rfqs/{rfq}/cancel", json={"reason": "x"}).status_code == 403
+    rfq = world.staff("admin").get("/ops/rfqs").json()[0]["id"]
+    doc = world.staff("admin").get(f"/ops/rfqs/{rfq}").json()["documents"][0]["id"]
+    client = world.login(world.org("Z"), "client")
+    assert client.get("/ops/rfqs").status_code == 403
+    assert client.get(f"/ops/documents/{doc}").status_code == 403
+    assert client.post(f"/ops/rfqs/{rfq}/cancel", json={"reason": "x"}).status_code == 403

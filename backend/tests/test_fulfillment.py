@@ -16,7 +16,7 @@ def f(world):
 
 
 def stock_row(f):
-    return next(i for i in ok(f.warehouse.get("/ops/inventory")) if i["id"] == f.item)
+    return next(i for i in ok(f.admin.get("/ops/inventory")) if i["id"] == f.item)
 
 
 def test_owned_stock_order_from_acceptance_to_delivery(f):
@@ -39,9 +39,9 @@ def test_owned_stock_order_from_acceptance_to_delivery(f):
     for status, label in (("in_transit", "In transit"), ("out_for_delivery", "Out for delivery"), ("delivered", "Delivered")):
         ok(f.track(shipment, status), 201)
         assert f.mine()["status_label"] == label
-    ok(f.sales.post(f"/ops/orders/{f.order_id}/close"))
+    ok(f.admin.post(f"/ops/orders/{f.order_id}/close"))
     assert f.mine()["status_label"] == "Closed"
-    assert all(v == [] for v in ok(f.ops_manager.get("/ops/reconciliation")).values())
+    assert all(v == [] for v in ok(f.admin.get("/ops/reconciliation")).values())
 
 
 def test_procured_order_buys_receives_and_ships(f):
@@ -50,20 +50,18 @@ def test_procured_order_buys_receives_and_ships(f):
     line = order["lines"][0]["id"]
     po = {"supplier_id": f.supplier, "currency": "ZAR", "expected_date": day(7),
           "lines": [{"order_line_id": line, "quantity": "10", "unit_cost": COST}]}
-    assert f.warehouse.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po).status_code == 403
-    order = ok(f.sourcing.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po), 201)
-    assert f.sourcing.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po).status_code == 422  # would over-buy
+    order = ok(f.admin.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po), 201)
+    assert f.admin.post(f"/ops/orders/{f.order_id}/purchase-orders", json=po).status_code == 422  # would over-buy
     po_id = order["purchase_orders"][0]["id"]
-    assert active_tasks(ok(f.sourcing.post(f"/ops/purchase-orders/{po_id}/send"))) == {"receive": "open"}
+    assert active_tasks(ok(f.admin.post(f"/ops/purchase-orders/{po_id}/send"))) == {"receive": "open"}
 
-    seen = f.get(f.warehouse)
-    assert seen["purchase_orders"][0]["supplier"] is None
-    assert SUPPLIER not in json.dumps(seen) and COST not in json.dumps(seen)
+    assert f.get()["purchase_orders"][0]["supplier"] == SUPPLIER
+    assert SUPPLIER not in str(f.mine()) and COST not in str(f.mine())
 
     po_line = order["purchase_orders"][0]["lines"][0]["id"]
 
     def receive(quantity, k):
-        return f.warehouse.post(f"/ops/purchase-orders/{po_id}/receive",
+        return f.admin.post(f"/ops/purchase-orders/{po_id}/receive",
                                 json={"request_key": k, "lines": [{"line_id": po_line, "quantity": quantity}]})
 
     k = key()
@@ -82,10 +80,10 @@ def test_customer_never_sees_private_data_anywhere(f):
         "reason": "Broken", "lines": [{"order_line_id": order["lines"][0]["id"], "quantity": "1"}]}), 201)
     t = ok(f.customer.post("/portal/tickets", data={"payload": json.dumps(
         {"category": "delivery", "subject": "Hi", "body": "Where?", "order_id": f.order_id})}), 201)["id"]
-    ok(f.support.post(f"/ops/tickets/{t}/messages", json={"body": f"SENTINEL ask {SUPPLIER}", "internal": True}), 201)
-    ok(f.finance.post(f"/ops/orders/{f.order_id}/invoice", json={"due_date": day(30)}), 201)
-    invoice = ok(f.finance.get("/ops/invoices"))[0]["id"]
-    ok(f.finance.post(f"/ops/invoices/{invoice}/issue"))
+    ok(f.admin.post(f"/ops/tickets/{t}/messages", json={"body": f"SENTINEL ask {SUPPLIER}", "internal": True}), 201)
+    ok(f.admin.post(f"/ops/orders/{f.order_id}/invoice", json={"due_date": day(30)}), 201)
+    invoice = ok(f.admin.get("/ops/invoices"))[0]["id"]
+    ok(f.admin.post(f"/ops/invoices/{invoice}/issue"))
     quote = ok(f.customer.get("/portal/quotes"))[0]["id"]
     paths = ["/auth/me", "/portal/rfqs", f"/portal/rfqs/{f.rfq_id}", "/portal/quotes", f"/portal/quotes/{quote}",
              "/portal/orders", f"/portal/orders/{f.order_id}", "/portal/tickets", f"/portal/tickets/{t}",
@@ -113,7 +111,7 @@ def test_two_orders_cannot_reserve_the_same_stock(world):
         versions.append((flow, flow.sent()))
     with ThreadPoolExecutor(2) as pool:
         results = list(pool.map(lambda x: ok(x[0].decide(x[1]))["order"]["id"], versions))
-    states = sorted(active_tasks(ok(a.ops_manager.get(f"/ops/orders/{o}")))["pick"] for o in results)
+    states = sorted(active_tasks(ok(a.admin.get(f"/ops/orders/{o}")))["pick"] for o in results)
     assert states == ["blocked", "open"]
     assert stock_row(a)["reserved"] == "10.000"
 
@@ -124,7 +122,7 @@ def test_stockout_opens_an_owned_exception_and_recovers(f):
     assert case["kind"] == "stockout" and case["next_action"]
     assert active_tasks(order) == {"pick": "blocked"} and f.pick().status_code == 422
     ok(f.adjust(f.item, 20))
-    assert active_tasks(ok(f.warehouse.post(f"/ops/orders/{f.order_id}/reserve"))) == {"pick": "open"}
+    assert active_tasks(ok(f.admin.post(f"/ops/orders/{f.order_id}/reserve"))) == {"pick": "open"}
 
 
 def test_short_pick_recount_and_recovery(f):
@@ -134,10 +132,10 @@ def test_short_pick_recount_and_recovery(f):
     assert "short_pick" in [e["kind"] for e in order["exceptions"]]
     assert f.adjust(f.item, -2).status_code == 409  # still reserved
     line = order["lines"][0]["id"]
-    ok(f.warehouse.post(f"/ops/orders/{f.order_id}/lines/{line}/release", json={"reason": "shelf count"}))
+    ok(f.admin.post(f"/ops/orders/{f.order_id}/lines/{line}/release", json={"reason": "shelf count"}))
     ok(f.adjust(f.item, -2))
     ok(f.adjust(f.item, 5))
-    ok(f.warehouse.post(f"/ops/orders/{f.order_id}/reserve"))
+    ok(f.admin.post(f"/ops/orders/{f.order_id}/reserve"))
     assert active_tasks(ok(f.pick("10"))) == {"pack": "open"}
 
 
@@ -148,7 +146,7 @@ def test_failed_quality_check_blocks_dispatch_until_repacked(f):
     assert f.check(p, problem="damaged_item").status_code == 422  # needs a note
     order = ok(f.check(p, problem="damaged_item", note="crushed"))
     assert active_tasks(order) == {"quality": "blocked"} and f.dispatch([p]).status_code == 409
-    ok(f.warehouse.post(f"/ops/packages/{p}/void", json={"reason": "repack"}))
+    ok(f.admin.post(f"/ops/packages/{p}/void", json={"reason": "repack"}))
     p2 = ok(f.pack(), 201)["packages"][-1]["id"]
     assert active_tasks(ok(f.check(p2))) == {"dispatch": "open"}
     ok(f.dispatch([p2]), 201)
@@ -165,7 +163,7 @@ def test_limits_on_pick_pack_and_dispatch(f):
     ok(f.check(p))
     ok(f.dispatch([p]), 201)
     assert f.dispatch([p]).status_code == 409
-    assert f.ops_manager.post(f"/ops/orders/{f.order_id}/cancel", json={"reason": "x"}).status_code == 409
+    assert f.admin.post(f"/ops/orders/{f.order_id}/cancel", json={"reason": "x"}).status_code == 409
 
 
 def test_partial_shipments_wait_for_the_slowest(f):
@@ -197,7 +195,7 @@ def test_delivery_problem_opens_exception_and_ticket(f):
     s = f.shipped()
     ok(f.track(s, "exception", internal_note="SENTINEL driver lost"), 201)
     assert "delivery_failure" in [e["kind"] for e in f.get()["exceptions"]]
-    assert ok(f.support.get("/ops/tickets"))[0]["category"] == "delivery"
+    assert ok(f.admin.get("/ops/tickets"))[0]["category"] == "delivery"
     mine = f.customer.get(f"/portal/orders/{f.order_id}")
     assert "SENTINEL" not in mine.text and mine.json()["shipments"][0]["status_label"] == "Delivery problem"
 
@@ -205,27 +203,24 @@ def test_delivery_problem_opens_exception_and_ticket(f):
 def test_cancelling_releases_stock_and_tasks(f):
     f.order()
     ok(f.pick())
-    order = ok(f.ops_manager.post(f"/ops/orders/{f.order_id}/cancel", json={"reason": "customer asked"}))
+    order = ok(f.admin.post(f"/ops/orders/{f.order_id}/cancel", json={"reason": "customer asked"}))
     assert active_tasks(order) == {} and stock_row(f)["reserved"] == "0.000"
     assert f.pick().status_code == 409
 
 
-def test_roles_and_tenants_are_enforced_on_orders(f, world):
+def test_clients_and_other_tenants_cannot_work_orders(f, world):
     f.order()
-    for role in ("sales", "sourcing", "support", "finance"):
-        r = getattr(f, role).post(f"/ops/orders/{f.order_id}/pick", json={"lines": [{"order_line_id": f.item, "picked": "1"}]})
-        assert r.status_code == 403, role
-    other = world.login(world.org("B"), "customer_admin")
+    body = {"lines": [{"order_line_id": f.item, "picked": "1"}]}
+    assert f.customer.post(f"/ops/orders/{f.order_id}/pick", json=body).status_code == 403
+    other = world.login(world.org("B"), "client")
     assert other.get("/portal/orders").json() == []
     assert other.get(f"/portal/orders/{f.order_id}").status_code == 404
-    assert f.get(f.warehouse)["total"] is None
-
 
 def test_stock_adjustment_is_idempotent(f):
     item = f.stock(0)
     body = {"delta": "5", "reason": "found", "request_key": key()}
     for _ in range(2):
-        r = ok(f.warehouse.post(f"/ops/inventory/{item}/adjust", json=body))
+        r = ok(f.admin.post(f"/ops/inventory/{item}/adjust", json=body))
     assert r["on_hand"] == "5.000"
 
 

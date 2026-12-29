@@ -40,13 +40,13 @@ from app.services.templates import variables
 ACTIVE = ("open", "blocked")
 # kind: (role, business minutes allowed, what to do)
 TASKS = {
-    "procure": ("sourcing", 480, "Place supplier purchase orders"),
-    "receive": ("warehouse", 2700, "Receive goods from the supplier"),
-    "pick": ("warehouse", 240, "Pick the items"),
-    "pack": ("warehouse", 240, "Pack into packages"),
-    "quality": ("warehouse", 120, "Check each package"),
-    "dispatch": ("warehouse", 240, "Dispatch the packages"),
-    "inspect_return": ("warehouse", 480, "Inspect the returned goods"),
+    "procure": ("admin", 480, "Place supplier purchase orders"),
+    "receive": ("admin", 2700, "Receive goods from the supplier"),
+    "pick": ("admin", 240, "Pick the items"),
+    "pack": ("admin", 240, "Pack into packages"),
+    "quality": ("admin", 120, "Check each package"),
+    "dispatch": ("admin", 240, "Dispatch the packages"),
+    "inspect_return": ("admin", 480, "Inspect the returned goods"),
 }
 
 
@@ -534,7 +534,7 @@ def cancel(db: Session, me: Principal, order: Order, reason: str) -> None:
     for task in db.scalars(select(Task).where(Task.order_id == order.id, Task.status.in_(ACTIVE))):
         task.status = "cancelled"
     for po in db.scalars(select(PurchaseOrder).where(PurchaseOrder.order_id == order.id, PurchaseOrder.status.in_(["draft", "sent"]))):
-        jobs.alert(db, "po_cancel_needed", f"{order.ref} was cancelled: cancel {po.ref} with the supplier", po, owner_role="sourcing")
+        jobs.alert(db, "po_cancel_needed", f"{order.ref} was cancelled: cancel {po.ref} with the supplier", po, owner_role="admin")
     order.status = "cancelled"
     add_event(db, order, f"Cancelled: {reason}", me, "Order cancelled")
     audit.record(db, me, "order.cancelled", order, reason=reason)

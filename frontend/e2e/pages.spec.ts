@@ -5,7 +5,7 @@ const PUBLIC = ["/", "/request", "/login", "/forgot-password"];
 const PORTAL = ["/portal", "/portal/requests", "/portal/requests/new", "/portal/quotes", "/portal/orders", "/portal/tickets", "/portal/invoices", "/portal/settings"];
 const OPS = ["", "/rfqs", "/quotes", "/orders", "/tasks", "/inventory", "/suppliers", "/tickets", "/inbox", "/exceptions", "/returns", "/invoices", "/customers", "/failures", "/audit", "/staff"].map((p) => `/ops${p}`);
 
-for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "buyer@demo-mining.example", PORTAL], ["staff", "sysadmin@upkip.example", OPS]] as const)
+for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "client@demo-mining.example", PORTAL], ["staff", "admin@upkip.example", OPS]] as const)
   test(`${name} pages are accessible and fit a phone`, async ({ browser, page }) => {
     const p = email ? await signIn(browser, email) : page;
     const errors: string[] = [];
@@ -27,7 +27,7 @@ for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "buyer@
 test("signed-out and wrong-audience visitors are sent away", async ({ browser, page }) => {
   await page.goto("/ops/rfqs");
   await expect(page).toHaveURL(/\/login\?next=%2Fops%2Frfqs/);
-  const buyer = await signIn(browser, "buyer@demo-mining.example");
+  const buyer = await signIn(browser, "client@demo-mining.example");
   await buyer.goto("/ops/suppliers");
   await expect(buyer).toHaveURL(/\/portal$/);
   expect(await buyer.evaluate(async () => (await fetch("/api/ops/suppliers")).status)).toBe(403);
@@ -53,6 +53,6 @@ test("screenshots for review", async ({ browser, page }) => {
   await page.screenshot({ path: "test-results/home.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 800 });
   await page.screenshot({ path: "test-results/home-phone.png", fullPage: true });
-  const staff = await signIn(browser, "ops-manager@upkip.example");
+  const staff = await signIn(browser, "admin@upkip.example");
   await staff.screenshot({ path: "test-results/ops.png", fullPage: true });
 });

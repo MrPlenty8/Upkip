@@ -41,7 +41,7 @@ class InviteIn(Input):
 
 
 class TeamInvite(InviteIn):
-    role: Literal["customer_admin", "customer_user"]
+    role: Literal["client"]
 
 
 class MemberChange(Input):

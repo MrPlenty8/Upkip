@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     supported_currencies: str = "ZAR,USD"
     default_country: str = "ZA"
 
-    # Quotes below the floor or above a threshold need finance approval.
+    # Quotes below the floor or above a threshold are flagged before approval.
     margin_floor_pct: Decimal = Decimal("15")
     high_value_zar: Decimal = Decimal("250000")
     high_value_usd: Decimal = Decimal("15000")

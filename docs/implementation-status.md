@@ -22,11 +22,15 @@ The Hermes foundation had good operating documents, but its code was a health en
 Added after the milestones: the staff Today page shows every request from received to delivered, with stage counts, next step, owner and delays.
 The same page opens with a "Do this next" list for the signed-in role, and the staff menu is grouped into six sections.
 
+## Roles
+
+There are two roles, admin and client, at the owner's request. The earlier staff roles are gone, and with them the rule that a second person approves each quote. Restore separate roles before more than one person runs the operation.
+
 ## Test results
 
 | Suite | Result | Covers |
 |---|---|---|
-| Backend | 130 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
+| Backend | 123 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
 | Browser | 8 passed | Request to paid delivery with a ticket; buying after approval; automated WCAG 2.2 AA checks and a 375 px layout check on every top-level page |
 | Frontend unit | 5 passed | Money, quantities, dates, redirects |
 | Restore drill | Passed in CI | Back up, destroy, restore, compare rows and file contents |

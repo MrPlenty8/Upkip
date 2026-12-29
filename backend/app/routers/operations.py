@@ -57,17 +57,13 @@ async def webhook(
 
 # Alerts
 
-def _my_alerts(me: Principal):
-    query = select(StaffAlert).where(StaffAlert.acknowledged_at.is_(None))
-    if me.role in ("ops_manager", "sysadmin"):
-        return query
-    return query.where(or_(StaffAlert.assignee_id == me.user.id,
-                           (StaffAlert.owner_role == me.role) & StaffAlert.assignee_id.is_(None)))
+def _open_alerts():
+    return select(StaffAlert).where(StaffAlert.acknowledged_at.is_(None))
 
 
 @router.get("/ops/alerts")
 def alerts(db: Db, me: Principal = staff("alert.view")):
-    rows = db.scalars(_my_alerts(me).order_by(StaffAlert.created_at.desc()).limit(100))
+    rows = db.scalars(_open_alerts().order_by(StaffAlert.created_at.desc()).limit(100))
     return [{"id": a.id, "kind": a.kind, "title": a.title, "severity": a.severity, "entity_type": a.entity_type,
              "entity_id": a.entity_id, "owner_role": a.owner_role, "created_at": a.created_at} for a in rows]
 
@@ -87,7 +83,7 @@ def dashboard(db: Db, me: Principal = staff("staff.view")):
     def count(model, *where) -> int:
         return db.scalar(select(func.count()).select_from(model).where(*where))
 
-    result = {"alerts": db.scalar(select(func.count()).select_from(_my_alerts(me).subquery()))}
+    result = {"alerts": db.scalar(select(func.count()).select_from(_open_alerts().subquery()))}
     if me.can("rfq.view"):
         result["requests"] = count(Rfq, Rfq.status.in_(["new", "sourcing"]))
         result["requests_overdue"] = count(Rfq, Rfq.status.in_(["new", "sourcing"]), Rfq.due_at < t)

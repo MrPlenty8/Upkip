@@ -44,9 +44,8 @@ Redis is optional locally. To change settings, copy [infra/.env.example](infra/.
 
 | Account | Role |
 |---|---|
-| `buyer@demo-mining.example` | Customer administrator: approves quotes, sees invoices |
-| `site@demo-mining.example` | Customer user |
-| `sales@`, `sourcing@`, `warehouse@`, `support@`, `ops-manager@`, `finance@`, `sysadmin@upkip.example` | Staff |
+| `admin@upkip.example` | Admin: runs the whole operation |
+| `client@demo-mining.example` | Client: requests, approves quotes, tracks orders, pays |
 
 Fake messages are saved as JSON files in `backend/var/fake-outbox/` (`/data/fake-outbox` in Docker).
 

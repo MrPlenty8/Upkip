@@ -12,16 +12,16 @@ from app.refs import next_ref
 
 # kind: (severity, owner role, next action, customer communication plan)
 PLAYBOOK = {
-    "stockout": ("high", "sourcing", "Buy stock or agree a new date", "Tell the customer if the promised date moves"),
-    "short_pick": ("high", "warehouse", "Recount the shelf and correct stock", "None unless the date moves"),
-    "damaged_item": ("high", "warehouse", "Void the package and repack good stock", "None unless the date moves"),
-    "wrong_item": ("high", "warehouse", "Void the package and repack the right item", "None unless the date moves"),
-    "address_problem": ("high", "support", "Confirm the address with the customer", "Contact the customer today"),
-    "late_dispatch": ("normal", "ops_manager", "Reprioritize the order", "Send a delay notice"),
-    "delivery_failure": ("critical", "support", "Call the carrier and rebook delivery", "Contact the customer today"),
-    "missing_documentation": ("normal", "ops_manager", "Obtain the missing document", "Tell the customer if delivery is held"),
-    "payment_mismatch": ("high", "finance", "Compare the payment with the invoice", "Contact the customer if money is missing"),
-    "other": ("normal", "ops_manager", "Review and decide", "Decide whether to tell the customer"),
+    "stockout": ("high", "admin", "Buy stock or agree a new date", "Tell the customer if the promised date moves"),
+    "short_pick": ("high", "admin", "Recount the shelf and correct stock", "None unless the date moves"),
+    "damaged_item": ("high", "admin", "Void the package and repack good stock", "None unless the date moves"),
+    "wrong_item": ("high", "admin", "Void the package and repack the right item", "None unless the date moves"),
+    "address_problem": ("high", "admin", "Confirm the address with the customer", "Contact the customer today"),
+    "late_dispatch": ("normal", "admin", "Reprioritize the order", "Send a delay notice"),
+    "delivery_failure": ("critical", "admin", "Call the carrier and rebook delivery", "Contact the customer today"),
+    "missing_documentation": ("normal", "admin", "Obtain the missing document", "Tell the customer if delivery is held"),
+    "payment_mismatch": ("high", "admin", "Compare the payment with the invoice", "Contact the customer if money is missing"),
+    "other": ("normal", "admin", "Review and decide", "Decide whether to tell the customer"),
 }
 RESPONSE_MINUTES = {"low": 1080, "normal": 540, "high": 240, "critical": 60}
 

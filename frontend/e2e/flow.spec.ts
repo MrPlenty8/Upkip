@@ -14,7 +14,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await page.getByLabel("Country").fill("Congo");
   await page.getByLabel("Company").fill("Demo Mining");
   await page.getByLabel("Your name").fill("Demo Buyer");
-  await page.getByLabel("Email", { exact: true }).fill("buyer@demo-mining.example");
+  await page.getByLabel("Email", { exact: true }).fill("client@demo-mining.example");
   await page.getByLabel(/You may email me/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByRole("heading", { name: "We received your request" })).toBeVisible();
@@ -22,7 +22,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   expect(ref).toMatch(/^REQ-\d{4}-\d{6}$/);
 
   // Sales links the customer and quotes from stock.
-  const sales = await signIn(browser, "sales@upkip.example");
+  const sales = await signIn(browser, "admin@upkip.example");
   await sales.goto("/ops/rfqs");
   await sales.getByRole("link", { name: ref }).click();
   await expect(sales.getByLabel("Customer", { exact: false }).first()).toHaveValue(/.+/);
@@ -38,10 +38,9 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await editor.getByLabel("Internal notes").fill("SENTINEL private");
   await editor.getByRole("button", { name: "Save draft" }).click();
   await sales.getByRole("button", { name: "Submit for approval" }).click();
-  await expect(sales.getByText("Someone else must approve a quote you prepared.")).toBeVisible();
   const quoteUrl = sales.url();
 
-  const manager = await signIn(browser, "ops-manager@upkip.example");
+  const manager = await signIn(browser, "admin@upkip.example");
   await manager.goto(quoteUrl);
   await manager.getByRole("button", { name: "Approve and send to customer" }).click();
   await expect(manager.locator("header .status")).toHaveText("Sent");
@@ -55,17 +54,16 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   expect(await page.content()).not.toMatch(/SENTINEL|73\.19/);
   await checkAccessible(page);
   await page.getByLabel("Your name").first().fill("Demo Buyer");
-  await page.getByLabel("Your email").first().fill("buyer@demo-mining.example");
+  await page.getByLabel("Your email").first().fill("client@demo-mining.example");
   await page.getByLabel("Purchase order number").fill("PO-501");
   await page.getByRole("button", { name: "Accept quote" }).click();
   await expect(page.getByText("You approved this quote.")).toBeVisible();
   const order = await page.locator(".notice.good strong").innerText();
 
   // The warehouse picks, packs, checks and dispatches.
-  const warehouse = await signIn(browser, "warehouse@upkip.example");
+  const warehouse = await signIn(browser, "admin@upkip.example");
   await warehouse.goto("/ops/tasks");
   await warehouse.getByRole("link", { name: order }).click();
-  await expect(warehouse.getByText("Hidden", { exact: true })).toBeVisible(); // no prices for this role
   await (await open(warehouse, "Record picking")).getByRole("button").click();
   const pack = await open(warehouse, "Pack a package");
   for (const [label, value] of [["Weight in kg", "12.5"], ["Length in cm", "40"], ["Width in cm", "30"], ["Height in cm", "20"]]) await pack.getByLabel(label).fill(value);
@@ -82,7 +80,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await expect(warehouse.locator("header .status")).toHaveText("Delivered");
 
   // The customer sees safe progress and opens a ticket on the order.
-  const buyer = await signIn(browser, "buyer@demo-mining.example");
+  const buyer = await signIn(browser, "client@demo-mining.example");
   await buyer.getByRole("link", { name: order }).click();
   await expect(buyer.locator('[aria-current="step"]')).toHaveText("Delivered");
   expect(await buyer.content()).not.toMatch(/SENTINEL|73\.19/);
@@ -96,7 +94,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await buyer.getByRole("button", { name: "Open ticket" }).click();
   await expect(buyer.getByRole("heading", { name: "One box is torn" })).toBeVisible();
 
-  const support = await signIn(browser, "support@upkip.example");
+  const support = await signIn(browser, "admin@upkip.example");
   await support.goto("/ops/tickets");
   await support.getByRole("row", { name: /One box is torn/ }).getByRole("link").click();
   await expect(support.locator("dd", { hasText: "Nitrile gloves" })).toBeVisible();
@@ -114,7 +112,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   expect(await buyer.content()).not.toContain("SENTINEL");
 
   // Finance invoices, and the customer makes a practice payment.
-  const finance = await signIn(browser, "finance@upkip.example");
+  const finance = await signIn(browser, "admin@upkip.example");
   await finance.goto(warehouse.url());
   await (await open(finance, "Create an invoice")).getByRole("button").click();
   await finance.getByRole("link", { name: /^INV-/ }).click();

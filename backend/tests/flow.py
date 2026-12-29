@@ -27,37 +27,36 @@ class Flow:
     def __init__(self, world, name="Customer A"):
         self.world = world
         self.org = world.org(name)
-        self.customer = world.login(self.org, "customer_admin")
+        self.customer = world.login(self.org, "client")
         ok(self.customer.post("/auth/me/consent", json={"channel": "email", "opted_in": True}))
-        for role in ("sales", "sourcing", "warehouse", "support", "ops_manager", "finance"):
-            setattr(self, role, world.staff(role))
+        self.admin = world.staff("admin")
         self.item = None
 
     def stock(self, quantity, sku=None) -> str:
-        item = ok(self.warehouse.post("/ops/inventory", json={"sku": sku or f"SKU-{key()[:8]}", "name": "Pump"}), 201)["id"]
+        item = ok(self.admin.post("/ops/inventory", json={"sku": sku or f"SKU-{key()[:8]}", "name": "Pump"}), 201)["id"]
         if quantity:
             self.adjust(item, quantity)
         self.item = item
         return item
 
     def adjust(self, item, delta, client=None):
-        return (client or self.warehouse).post(
+        return (client or self.admin).post(
             f"/ops/inventory/{item}/adjust", json={"delta": str(delta), "reason": "count", "request_key": key()})
 
     def rfq(self, quantity="10") -> str:
         data = {"destination_country": "Congo", "destination_city": "Goma", "delivery_address": "Plot 4", "currency": "ZAR",
                 "items": [{"description": "Water pump", "quantity": quantity, "unit": "each"}]}
         self.rfq_id = ok(self.customer.post("/portal/rfqs", data={"payload": json.dumps(data)}), 201)["id"]
-        ok(self.sales.post(f"/ops/rfqs/{self.rfq_id}/notes", json={"body": NOTE}), 201)
+        ok(self.admin.post(f"/ops/rfqs/{self.rfq_id}/notes", json={"body": NOTE}), 201)
         return self.rfq_id
 
     def offer(self) -> str:
-        supplier = next((s for s in ok(self.sourcing.get("/ops/suppliers")) if s["name"] == SUPPLIER), None)
-        supplier = supplier or ok(self.sourcing.post("/ops/suppliers", json={"name": SUPPLIER, "email": "secret-supplier@example.com"}), 201)
+        supplier = next((s for s in ok(self.admin.get("/ops/suppliers")) if s["name"] == SUPPLIER), None)
+        supplier = supplier or ok(self.admin.post("/ops/suppliers", json={"name": SUPPLIER, "email": "secret-supplier@example.com"}), 201)
         self.supplier = supplier["id"]
-        r = ok(self.sourcing.post(f"/ops/rfqs/{self.rfq_id}/supplier-requests", json={"supplier_id": self.supplier, "deadline": day(5)}), 201)
-        item = ok(self.sales.get(f"/ops/rfqs/{self.rfq_id}"))["items"][0]["id"]
-        ok(self.sourcing.put(f"/ops/supplier-requests/{r['id']}/offer", json={
+        r = ok(self.admin.post(f"/ops/rfqs/{self.rfq_id}/supplier-requests", json={"supplier_id": self.supplier, "deadline": day(5)}), 201)
+        item = ok(self.admin.get(f"/ops/rfqs/{self.rfq_id}"))["items"][0]["id"]
+        ok(self.admin.put(f"/ops/supplier-requests/{r['id']}/offer", json={
             "currency": "ZAR", "notes": NOTE, "lines": [{"rfq_item_id": item, "unit_cost": COST, "lead_time_days": 10}]}))
         return r["id"]
 
@@ -72,13 +71,13 @@ class Flow:
                 "lines": [line]} | changes
 
     def draft(self, **changes) -> dict:
-        self.version = ok(self.sales.post(f"/ops/rfqs/{self.rfq_id}/quote-versions", json=self.version_data(**changes)), 201)
+        self.version = ok(self.admin.post(f"/ops/rfqs/{self.rfq_id}/quote-versions", json=self.version_data(**changes)), 201)
         return self.version
 
     def sent(self, **changes) -> str:
         v = self.draft(**changes)["id"]
-        ok(self.sales.post(f"/ops/quotes/{v}/submit"))
-        ok(self.ops_manager.post(f"/ops/quotes/{v}/approve", json={}))
+        ok(self.admin.post(f"/ops/quotes/{v}/submit"))
+        ok(self.admin.post(f"/ops/quotes/{v}/approve", json={}))
         return v
 
     def decide(self, version, decision="accepted", client=None, **extra):
@@ -95,30 +94,30 @@ class Flow:
         return self.get()
 
     def get(self, client=None) -> dict:
-        return ok((client or self.ops_manager).get(f"/ops/orders/{self.order_id}"))
+        return ok((client or self.admin).get(f"/ops/orders/{self.order_id}"))
 
     def mine(self) -> dict:
         return ok(self.customer.get(f"/portal/orders/{self.order_id}"))
 
     def pick(self, count="10"):
         line = self.get()["lines"][0]["id"]
-        return self.warehouse.post(f"/ops/orders/{self.order_id}/pick", json={"lines": [{"order_line_id": line, "picked": count}]})
+        return self.admin.post(f"/ops/orders/{self.order_id}/pick", json={"lines": [{"order_line_id": line, "picked": count}]})
 
     def pack(self, quantity="10"):
         line = self.get()["lines"][0]["id"]
-        return self.warehouse.post(f"/ops/orders/{self.order_id}/packages", json={
+        return self.admin.post(f"/ops/orders/{self.order_id}/packages", json={
             "weight_kg": "12.5", "length_cm": "40", "width_cm": "30", "height_cm": "20",
             "lines": [{"order_line_id": line, "quantity": quantity}]})
 
     def check(self, package, **body):
-        return self.warehouse.post(f"/ops/packages/{package}/quality", json=body)
+        return self.admin.post(f"/ops/packages/{package}/quality", json=body)
 
     def dispatch(self, packages, tracking="TRACK-1"):
-        return self.warehouse.post(f"/ops/orders/{self.order_id}/shipments", json={
+        return self.admin.post(f"/ops/orders/{self.order_id}/shipments", json={
             "package_ids": packages, "carrier": "RoadFreight", "tracking_number": tracking})
 
     def track(self, shipment, status, **body):
-        return self.warehouse.post(f"/ops/shipments/{shipment}/tracking", json={"status": status} | body)
+        return self.admin.post(f"/ops/shipments/{shipment}/tracking", json={"status": status} | body)
 
     def shipped(self) -> str:
         ok(self.pick())

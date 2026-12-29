@@ -9,7 +9,7 @@ Use a seeded local copy. Sign in to each account in a separate browser profile. 
 - [ ] Ask the customer a question. They answer in the portal.
 - [ ] Sourcing requests a supplier price and records the offer.
 - [ ] Prepare a quote. The preparer cannot approve it.
-- [ ] A quote below the margin floor can be approved only by finance.
+- [ ] A quote below the margin floor is flagged to the admin before approval.
 - [ ] The customer opens the secure link, asks for a change, then accepts the new version with a purchase order file.
 - [ ] Exactly one order exists.
 
@@ -17,7 +17,7 @@ Use a seeded local copy. Sign in to each account in a separate browser profile. 
 
 - [ ] Stock order: pick, pack two packages, check both, dispatch, deliver.
 - [ ] Bought order: create and send the purchase order, receive part of it, then the rest.
-- [ ] Warehouse staff see no supplier, cost or price.
+- [ ] Clients see no supplier, cost or internal note.
 - [ ] Record a short pick. An exception opens, and the order can recover.
 - [ ] Fail a quality check. The package cannot be dispatched until it is repacked.
 - [ ] The customer's progress line matches reality at every step.

@@ -13,13 +13,11 @@ from app.models.support import InboundMessage, Invoice, ReturnRequest, Ticket
 from app.services.fulfillment import ACTIVE, TASKS
 
 LIMIT = 200
-SEES_EVERY_QUEUE = ("ops_manager", "sysadmin")
 
 
 def worklist(db: Session, me: Principal) -> list[dict]:
     moment = now()
     items: list[dict] = []
-    everything = me.role in SEES_EVERY_QUEUE
 
     def add(area, action, ref, href, customer=None, due=None, owner=None):
         items.append({"area": area, "action": action, "ref": ref, "href": href, "customer": customer,
@@ -51,14 +49,10 @@ def worklist(db: Session, me: Principal) -> list[dict]:
     if me.can("quote.approve"):
         for v in db.scalars(select(QuoteVersion).where(QuoteVersion.status == "pending_approval")
                             .options(selectinload(QuoteVersion.quote).selectinload(Quote.org))):
-            own = me.user.id in (v.submitted_by_id, v.created_by_id)
-            if not own and (not v.needs_exception_approval or me.can("quote.approve_exception")):
-                add("Sales", "Approve the quote", v.quote.ref, f"/ops/quotes/{v.id}", v.quote.org.name)
+            add("Sales", "Approve the quote", v.quote.ref, f"/ops/quotes/{v.id}", v.quote.org.name)
 
     if me.can("task.work") or me.can("procurement.manage"):
         query = select(Task, Order).join(Order, Order.id == Task.order_id).where(Task.status.in_(ACTIVE))
-        if not everything:
-            query = query.where(Task.owner_role == me.role)
         for task, order in db.execute(query.options(selectinload(Order.org), selectinload(Task.assignee))):
             action = f"Blocked: {task.note}" if task.status == "blocked" else TASKS[task.kind][2]
             href = "/ops/returns" if task.kind == "inspect_return" else f"/ops/orders/{order.id}"
@@ -80,8 +74,6 @@ def worklist(db: Session, me: Principal) -> list[dict]:
                 t.assignee.name if t.assignee else None)
 
     cases = select(ExceptionCase).where(ExceptionCase.status == "open").options(selectinload(ExceptionCase.owner))
-    if not everything:
-        cases = cases.where((ExceptionCase.owner_role == me.role) | (ExceptionCase.owner_id == me.user.id))
     for c in db.scalars(cases):
         add("Support", c.next_action, c.ref, "/ops/exceptions", due=c.due_at, owner=c.owner.name if c.owner else None)
 

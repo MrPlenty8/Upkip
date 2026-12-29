@@ -20,7 +20,7 @@ from app.services import billing, fulfillment, tickets
 from app.services.contacts import normalize_address, set_consent
 from app.services.notify import apply_receipt
 
-OWNER = {"message": "support", "receipt": "ops_manager", "tracking": "warehouse", "payment": "finance"}
+OWNER = {kind: "admin" for kind in ("message", "receipt", "tracking", "payment")}
 STOP = {"stop", "stopall", "unsubscribe", "opt out", "optout"}
 START = {"start", "unstop", "opt in"}
 
@@ -120,7 +120,7 @@ def _message(db: Session, event: IntegrationEvent) -> None:
     if ticket is None:
         row.reason = reason
         db.flush()
-        jobs.alert(db, "inbox_unassigned", f"Unassigned {channel} message", row, owner_role="support")
+        jobs.alert(db, "inbox_unassigned", f"Unassigned {channel} message", row, owner_role="admin")
         return
     attach(db, row, ticket, actor=sender)
 

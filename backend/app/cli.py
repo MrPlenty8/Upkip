@@ -40,7 +40,7 @@ def create_admin(email: str, name: str, company: str) -> None:
         if org is None:
             org = Organization(kind="internal", name=company)
         user = User(email=email.lower(), name=name, password_hash=hash_password(password))
-        db.add_all([org, user, Membership(user=user, org=org, role="sysadmin")])
+        db.add_all([org, user, Membership(user=user, org=org, role="admin")])
         audit.record(db, "cli", "user.admin_created", user, org_id=org.id)
     print(f"created administrator {email}")
 
@@ -53,7 +53,6 @@ def seed() -> None:
     from app.models.core import Membership, Organization, User
     from app.models.fulfillment import InventoryItem, StockMovement
     from app.models.quoting import Supplier
-    from app.permissions import STAFF_ROLES
     from app.security import hash_password
     from app.services.contacts import set_consent
 
@@ -77,11 +76,9 @@ def seed() -> None:
             set_consent(db, "email", email, "opted_in", "seed")
 
         internal = org("internal", "Upkip")
-        for role in sorted(STAFF_ROLES):
-            person(internal, f"{role.replace('_', '-')}@upkip.example", f"Demo {role.replace('_', ' ')}", role)
+        person(internal, "admin@upkip.example", "Demo Admin", "admin")
         customer = org("customer", "Demo Mining")
-        person(customer, "buyer@demo-mining.example", "Demo Buyer", "customer_admin")
-        person(customer, "site@demo-mining.example", "Demo Site User", "customer_user")
+        person(customer, "client@demo-mining.example", "Demo Client", "client")
         if not db.scalar(select(Supplier.id)):
             db.add(Supplier(name="Example Pump Works", contact_name="Sales desk", email="sales@example-pumps.example",
                             country="South Africa", notes="Demonstration supplier"))

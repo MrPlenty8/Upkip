@@ -193,7 +193,7 @@ def link_customer(rfq_id: uuid.UUID, data: LinkCustomer, db: Db, me: Principal =
             select(Membership).join(User).where(User.email == r.contact_email, Membership.org_id == org.id)
         )
         if existing is None:
-            accounts.invite(db, me, org, r.contact_email, r.contact_name, "customer_admin", r.contact_phone)
+            accounts.invite(db, me, org, r.contact_email, r.contact_name, "client", r.contact_phone)
     return staff_detail(db, r)
 
 
