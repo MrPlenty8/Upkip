@@ -44,7 +44,7 @@ def clean(schema):
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as c:
         c.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
-    ratelimit.reset_local()
+    ratelimit.reset()
 
 
 @pytest.fixture

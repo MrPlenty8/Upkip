@@ -47,6 +47,11 @@ def _sign(value: str) -> str:
     return hmac.new(get_settings().secret_key.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
+def reply_code(ticket_ref: str) -> str:
+    """Unguessable code that lets a reply from any address join a ticket."""
+    return f"{ticket_ref}-{_sign(f'ticket-reply:{ticket_ref}')[:16]}"
+
+
 def webhook_signature(body: bytes) -> str:
     return hmac.new(get_settings().webhook_secret.encode(), body, hashlib.sha256).hexdigest()
 
@@ -62,7 +67,7 @@ def link_token(link: AccessLink) -> str:
     return f"{link.id.hex}.{_sign(f'{link.kind}:{link.id.hex}')}"
 
 
-LINK_PATHS = {"invite": "/set-password", "reset": "/set-password", "quote": "/q", "ticket": "/portal/tickets/by-link"}
+LINK_PATHS = {"invite": "/set-password", "reset": "/set-password", "quote": "/q"}
 
 
 def link_url(link: AccessLink) -> str:

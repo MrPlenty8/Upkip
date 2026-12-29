@@ -1,8 +1,10 @@
 import logging
 import time
 import uuid
+from decimal import Decimal
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import ENCODERS_BY_TYPE
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
@@ -10,10 +12,13 @@ from app import errors
 from app.config import get_settings
 from app.context import request_id_var
 from app.db import engine
-from app.routers import admin, auth
+from app.routers import admin, auth, finance, operations, orders, quotes, rfqs, support
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("upkeep.http")
+
+# Money and quantities leave as exact strings, never as floats.
+ENCODERS_BY_TYPE[Decimal] = lambda value: format(value, "f")
 
 _docs = not get_settings().is_production
 app = FastAPI(
@@ -57,5 +62,5 @@ def ready():
     return {"status": "ready"}
 
 
-for module in (auth, admin):
+for module in (auth, admin, rfqs, quotes, orders, support, finance, operations):
     app.include_router(module.router)

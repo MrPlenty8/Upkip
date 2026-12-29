@@ -53,5 +53,9 @@ def hit(scope: str, identity: str, limit: int, window: int) -> None:
         raise RateLimited
 
 
-def reset_local() -> None:
+def reset() -> None:
+    """Clear every counter. Used by tests."""
     _local.clear()
+    if client := _redis():
+        for key in client.scan_iter("rl:*"):
+            client.delete(key)

@@ -55,7 +55,7 @@ class AccessLink(Row, Base):
     """Expiring link. The token is an HMAC of the id, so it is never stored."""
 
     __tablename__ = "access_links"
-    kind: Mapped[Short]  # invite | reset | quote | ticket
+    kind: Mapped[Short]  # invite | reset | quote
     subject_id: Mapped[Id] = mapped_column(index=True)
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None]

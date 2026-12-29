@@ -5,7 +5,7 @@ import signal
 import time
 
 from app import jobs
-from app.services import notify  # noqa: F401 - registers job handlers
+from app.services import billing, inbound, notify, sweeps  # noqa: F401 - importing registers job handlers
 
 log = logging.getLogger("upkeep.worker")
 _running = True
@@ -21,8 +21,12 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     log.info("worker started")
+    next_sweep = 0.0
     while _running:
         try:
+            if time.monotonic() >= next_sweep:
+                sweeps.run_all()
+                next_sweep = time.monotonic() + 60
             if not jobs.run_one():
                 time.sleep(1)
         except Exception:

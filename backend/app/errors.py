@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
 log = logging.getLogger("upkeep")
@@ -85,6 +86,13 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     def http(_: Request, exc: HTTPException):
         return JSONResponse(body("http_error", str(exc.detail)), exc.status_code)
+
+    @app.exception_handler(IntegrityError)
+    def integrity(_: Request, exc: IntegrityError):
+        # Two people raced, or a value must be unique. The transaction rolled back.
+        name = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+        log.warning("integrity conflict on %s", name)
+        return JSONResponse(body("conflict", "This was changed or already exists. Reload and try again."), 409)
 
     @app.exception_handler(Exception)
     def unexpected(request: Request, exc: Exception):
