@@ -1,20 +1,24 @@
 # Upkip landing page
 
-A static page: no build step. Its buttons and order builder hand over to the Upkip app.
+A static page: no build step, so any web host can serve it. Its form sends each request straight to the
+Outreach dashboard (`MrPlenty8/Upkeep-email-sys`), where the team sees it under Requests. No key is involved.
 
 Preview it from the repository root:
 
     python3 -m http.server 4000 -d landing-page
 
-Then open http://localhost:4000. The app must be running for the buttons to work.
+Then open http://localhost:4000. **The form sends to the live dashboard, even from this preview.**
 
-Before publishing, set `APP_URL` in `config.js` (and the matching fallback links in `index.html`) to the live address.
+- The address requests go to is the `action` of the form in `index.html`.
+- `config.js` has `CONTACT`, shown if a request cannot be sent, and `APP_URL`. "Log in" and "Track shipment" stay
+  hidden until `APP_URL` is set, because they need the Upkip app online.
 
 ## How it behaves
 
-- **Build your order**: what needs shipping (anything), how many, where, with a small truck that loads as you go. It ends on the app's `/request` page with those three filled in.
+- **Build your order**: what needs shipping (anything), how many, where, with a small truck that loads as you go. It ends by asking for a name
+  and a phone number or email. A failed send is tried three times, then keeps the answers and says so. Repeats are stored once.
 - **Ride along**: tapping a stop drives the truck there on the map and changes the photo.
-- Without JavaScript the builder is one ordinary form. Devices that ask for reduced motion get no movement.
+- Without JavaScript the builder is one ordinary form that still sends. Devices that ask for reduced motion get no movement.
 
 ## Before publishing
 
