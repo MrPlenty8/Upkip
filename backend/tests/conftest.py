@@ -11,6 +11,7 @@ os.environ["DATABASE_URL"] = _url.render_as_string(hide_password=False)
 os.environ["APP_ENV"] = "test"
 os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="upkip-test-") + "/uploads"
 os.environ.setdefault("REDIS_URL", "")
+os.environ["OUTREACH_INTAKE_URL"] = ""  # a real .env must never send test requests to the live dashboard
 
 import itertools  # noqa: E402
 

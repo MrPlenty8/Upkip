@@ -45,6 +45,24 @@ def create_admin(email: str, name: str, company: str) -> None:
     print(f"created administrator {email}")
 
 
+def outreach_forget(ref: str) -> None:
+    """Remove the copy of one request from the Outreach dashboard. The original here is not touched."""
+    from app import audit
+    from app.db import SessionLocal
+    from app.models.rfq import Rfq
+    from app.services import outreach
+
+    if not get_settings().outreach_intake_url:
+        raise SystemExit("The Outreach connection is switched off.")
+    with SessionLocal.begin() as db:
+        rfq = db.scalar(select(Rfq).where(Rfq.ref == ref))
+        if rfq is None:
+            raise SystemExit(f"No request {ref}.")
+        if outreach.queue(db, "request.deleted", rfq):
+            audit.record(db, "cli", "rfq.outreach_copy_removed", rfq, ref=ref)
+    print(f"The worker will remove the copy of {ref}.")
+
+
 def seed() -> None:
     """Demonstration accounts, stock and a supplier. Development and test only; safe to repeat."""
     from decimal import Decimal
@@ -100,6 +118,8 @@ def main() -> int:
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", required=True)
     admin.add_argument("--company", default="Upkip")
+    forget = sub.add_parser("outreach-forget")
+    forget.add_argument("ref")
     args = parser.parse_args()
     if args.command == "create-databases":
         create_databases()
@@ -107,6 +127,8 @@ def main() -> int:
         seed()
     elif args.command == "create-admin":
         create_admin(args.email, args.name, args.company)
+    elif args.command == "outreach-forget":
+        outreach_forget(args.ref)
     return 0
 
 

@@ -4,6 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export APP_ENV=test REDIS_URL=""
+export OUTREACH_INTAKE_URL=""  # never send test requests to the live dashboard
 export DATABASE_URL="${E2E_DATABASE_URL:-postgresql+psycopg://fulfillment:change-me-local-only@localhost:5432/fulfillment_e2e}"
 export STORAGE_DIR="$ROOT/var/e2e/uploads" PUBLIC_BASE_URL="http://localhost:3100" API_URL="http://localhost:8100"
 rm -rf "$ROOT/var/e2e"; mkdir -p "$ROOT/var/e2e"
