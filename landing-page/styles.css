@@ -30,6 +30,8 @@ h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; line-height: 1.1; text
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; transform-origin: 52% 70%; }
 /* Wider than the hero and held to its left edge, which puts the truck on the right with real road behind the words. */
 .hero .backdrop { right: auto; width: 127%; max-width: none; object-position: 0 55%; }
+/* A light shade on the logo and words side only; the road still shows through and the truck stays bright. */
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #160c06a6, #160c0680 25%, #160c0633 42%, #160c0600 54%); pointer-events: none; }
 .hero-words { position: absolute; z-index: 2; left: clamp(18px, 7vw, 120px); top: 54%; translate: 0 -50%; width: min(40vw, 640px); color: #fff; text-shadow: 0 1px 14px #3a281a99; }
 @media (min-width: 641px) { .hero-words h1 span { display: block; } }
 @media (min-width: 1101px) { .hero-words h1 { font-size: clamp(56px, 5.5vw, 88px); } }
@@ -124,6 +126,7 @@ footer a:hover { text-decoration: underline; }
 @media (max-width: 1100px) {
   .backdrop { top: auto; bottom: 0; height: 520px; mask-image: linear-gradient(#0000, #000 22%); }
   .hero .backdrop { left: 0; width: 115%; object-position: 50% 32%; mask-image: linear-gradient(#0000, #000 22%); }
+  .hero::after { background: linear-gradient(#160c0699, #160c0666 180px, #160c0600 340px); }
   .hero-words { top: 104px; translate: none; left: 0; right: 0; width: auto; padding-inline: 18px; text-align: center; text-wrap: balance; }
   .hero-words p { margin-top: 10px; }
   .hero-words .button { margin-top: 18px; padding: 14px 38px; font-size: 19px; }
