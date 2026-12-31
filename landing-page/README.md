@@ -19,7 +19,7 @@ adapted for Upkip. Figma publishes free community files under CC BY 4.0, which a
 Photos, from Pexels under the [Pexels licence](https://www.pexels.com/license/) (free for commercial use):
 
 - `assets/hero.jpg`: [warehouse worker](https://www.pexels.com/photo/8069548/), uploaded by Lagos Food Bank Initiative.
-- `assets/truck-loading.jpg`: [men loading a truck](https://www.pexels.com/photo/34249581/), by speakmediauganda.
+- `assets/truck-highway.jpg`: [container truck on a South African highway](https://www.pexels.com/photo/14005602/).
 
 The people shown are not Upkip staff, so don't caption them as such or present them as endorsing Upkip.
-The hero cartons carry another company's brand. Replace these with photos of your own team when you have them.
+The hero cartons carry another company's brand, and the truck carries a haulier's name. Replace these with photos of your own team when you have them.
