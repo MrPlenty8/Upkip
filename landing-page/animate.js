@@ -63,12 +63,17 @@ for (const button of form.querySelectorAll("[data-step]")) {
 const googleKey = typeof GOOGLE_KEY === "string" ? GOOGLE_KEY : ""; // An older or missing config.js must not stop the form.
 const places = form.querySelector(".places");
 const placeList = places.querySelector("ul");
+const placeNote = places.querySelector(".note");
 const placeCount = form.querySelector("#places-count");
 let lookup = new AbortController();
 let active = -1;
 
 function closePlaces() {
   lookup.abort();
+  closeList();
+}
+
+function closeList() {
   places.hidden = true;
   placeList.replaceChildren();
   placeCount.textContent = "";
@@ -83,9 +88,17 @@ function choosePlace(option) {
   summarise();
 }
 
+// A line under the box, so it is always clear what the suggestions are doing.
+function tell(message) {
+  closeList();
+  placeNote.textContent = message;
+  places.hidden = false;
+}
+
 function showPlaces(found) {
-  closePlaces();
-  if (!found.length) return;
+  closeList();
+  if (!found.length) return tell("No match on Google Maps. Keep what you typed.");
+  placeNote.textContent = "Not listed? Keep what you typed.";
   found.forEach((place, i) => {
     const option = document.createElement("li");
     option.id = `place-${i}`;
@@ -104,11 +117,12 @@ function showPlaces(found) {
 }
 
 async function findPlaces() {
-  closePlaces();
+  lookup.abort();
   const input = fields.city.value.trim();
-  if (input.length < 3) return;
+  if (input.length < 3) return closePlaces();
   lookup = new AbortController();
   const { signal } = lookup;
+  if (!placeList.children.length) tell("Searching Google Maps…"); // Otherwise the last list stays until the new one is here.
   await pause(300); // Wait for a gap in the typing, because each lookup counts towards the Google bill.
   if (signal.aborted) return;
   try {
@@ -120,13 +134,15 @@ async function findPlaces() {
         "X-Goog-Api-Key": googleKey,
         "X-Goog-FieldMask": "suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat",
       },
-      body: JSON.stringify({ input, includedRegionCodes: COUNTRIES, languageCode: "en" }),
+      body: JSON.stringify({ input, languageCode: "en" }),
     });
     if (!reply.ok) throw new Error(`Google answered ${reply.status}. Check the key in config.js.`);
     const found = ((await reply.json()).suggestions ?? []).map((s) => s.placePrediction).filter((p) => p?.text.text.length <= fields.city.maxLength);
     if (!signal.aborted) showPlaces(found);
   } catch (error) {
-    if (!signal.aborted) console.warn("No address suggestions:", error.message); // The form works without them.
+    if (signal.aborted) return;
+    console.warn("No address suggestions:", error.message); // The form works without them.
+    tell("Suggestions are not available right now. Type your full address.");
   }
 }
 

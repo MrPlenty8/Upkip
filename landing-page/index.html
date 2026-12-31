@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <link rel="stylesheet" href="motion.css">
 </head>
 <body>
@@ -80,7 +80,7 @@
           </div>
           <label for="city">Or type your address</label>
           <div class="line"><input id="city" name="city" required maxlength="120" placeholder="Street, town and country" autocomplete="off"></div>
-          <div class="places" hidden><ul id="places" role="listbox" aria-label="Suggested places"></ul><p>Not listed? Keep what you typed. <span translate="no">Google Maps</span></p></div>
+          <div class="places" hidden><ul id="places" role="listbox" aria-label="Suggested places"></ul><p><span class="note"></span> <span class="google" translate="no">Google Maps</span></p></div>
           <p class="sr" id="places-count" role="status"></p>
           <p class="summary" aria-live="polite"></p>
           <div class="nav"><button type="button" class="button light js" data-go="1">Back</button><button type="button" class="button js" data-go="3">Next</button></div>
@@ -159,7 +159,7 @@
     <nav aria-label="Footer"><a href="#build">Start Shipping</a><a data-app="/login" href="#" hidden>Track shipment</a></nav>
     <p>© 2026 Upkip</p>
   </footer>
-  <script src="config.js"></script>
-  <script src="animate.js"></script>
+  <script src="config.js?v=2"></script>
+  <script src="animate.js?v=2"></script>
 </body>
 </html>

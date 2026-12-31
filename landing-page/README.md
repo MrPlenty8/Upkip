@@ -16,7 +16,7 @@ Then open http://localhost:4000. **The form sends to the live dashboard, even fr
 
 ## Address suggestions
 
-While someone types an address, Google suggests matching places in the countries listed in `config.js`. The address
+While someone types an address, Google suggests matching places anywhere in the world, favouring those near the visitor. The address
 they pick, or anything they type, is sent with the request. To turn suggestions on:
 
 1. In [Google Cloud](https://console.cloud.google.com/), create a project, turn on billing and enable **Places API (New)**.
@@ -28,6 +28,9 @@ they pick, or anything they type, is sent with the request. To turn suggestions 
 Google's price list in December 2026 gives 10,000 lookups free each month, then $2.83 per 1,000. One visitor can use several. What
 visitors type in this field goes to Google, so say so in the site's privacy notice. The "Google Maps" label under
 the suggestions is required by Google.
+
+After changing `styles.css`, `config.js` or `animate.js`, raise the number after `?v=` in `index.html`, so returning
+visitors get the new file at once.
 
 ## How it behaves
 

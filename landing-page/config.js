@@ -7,8 +7,6 @@ const CONTACT = WHATSAPP;
 // A Google Maps Platform key for address suggestions. Empty turns them off. Visitors can see this key, so in Google
 // Cloud limit it to this website's address and to "Places API (New)". See README.md.
 const GOOGLE_KEY = "";
-// Only suggest places in the countries Upkip ships to. Google allows up to 15.
-const COUNTRIES = ["cd", "zm", "za", "zw", "bw", "na", "ao", "mz", "mw", "tz", "sz", "ls"];
 
 if (WHATSAPP) {
   const link = document.querySelector(".whatsapp");
