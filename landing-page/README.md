@@ -12,8 +12,14 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 ## Design and image credits
 
-The layout, photos, truck artwork and icons in `assets/` come from the Figma Community file
+Layout, truck illustration and icons: the Figma Community file
 ["Free Logistic Landing Page UI – Website Design Template"](https://www.figma.com/community/file/1593925349548064189),
 adapted for Upkip. Figma publishes free community files under CC BY 4.0, which asks for this credit.
-The original sources of the photographs are not stated in the file, so confirm them, or replace them
-with your own photos, before publishing the site.
+
+Photos, from Pexels under the [Pexels licence](https://www.pexels.com/license/) (free for commercial use):
+
+- `assets/hero.jpg`: [warehouse worker](https://www.pexels.com/photo/8069548/), uploaded by Lagos Food Bank Initiative.
+- `assets/truck-loading.jpg`: [men loading a truck](https://www.pexels.com/photo/34249581/), by speakmediauganda.
+
+The people shown are not Upkip staff, so don't caption them as such or present them as endorsing Upkip.
+The hero cartons carry another company's brand. Replace these with photos of your own team when you have them.
