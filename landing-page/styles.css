@@ -118,7 +118,7 @@ html:not(.js-on) .js { display: none; }
 .journey strong { margin-top: 10px; font-size: 21px; font-weight: 700; }
 .journey li span { font-size: 15px; color: var(--soft); }
 
-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: var(--navy); color: #fff; font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: #4d4a48; color: #fff; font-weight: 700; }
 footer .logo { width: 116px; height: auto; }
 footer nav { display: flex; gap: 24px; }
 footer a:hover { text-decoration: underline; }
