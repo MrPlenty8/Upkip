@@ -14,7 +14,7 @@ from app.models.core import Membership, Organization, User
 from app.models.rfq import Document, Rfq, RfqItem, RfqMessage
 from app.refs import next_ref
 from app.schemas import Currency, Email, Input, NameStr, OptText, Phone, Text
-from app.services import documents
+from app.services import documents, outreach
 from app.services.assignment import least_loaded
 from app.services.contacts import set_consent
 from app.services.notify import Contact, notify
@@ -92,6 +92,7 @@ def _create(db: Session, data: RfqIn, files, *, actor, org_id, source: str, key:
     jobs.alert(db, "rfq_new", f"New request {rfq.ref} from {rfq.company_name}", rfq, owner_role="admin",
                assignee_id=rfq.owner_id)
     notify(db, "rfq_received", contact(rfq), rfq, org_id=org_id, ref=rfq.ref)
+    outreach.queue(db, "request.created", rfq)
     return rfq
 
 

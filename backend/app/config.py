@@ -1,5 +1,6 @@
 from decimal import Decimal
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -50,6 +51,10 @@ class Settings(BaseSettings):
     payment_provider: str = "fake"  # fake | disabled
     webhook_secret: str = "local-webhook-secret"  # noqa: S105 - rejected outside development
 
+    # Copies client requests to the Outreach dashboard. Empty means off.
+    outreach_intake_url: str = ""
+    intake_secret: str = ""
+
     job_max_attempts: int = 5
     job_backoff_seconds: int = 30
 
@@ -74,6 +79,12 @@ class Settings(BaseSettings):
                 raise ValueError(f"{field.upper()} must be one of {sorted(values)}; no other adapter exists yet")
         if self.email_provider == "smtp" and not self.smtp_host:
             raise ValueError("SMTP_HOST is required when EMAIL_PROVIDER=smtp")
+        if self.outreach_intake_url:
+            url = urlsplit(self.outreach_intake_url)
+            if url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1"):
+                raise ValueError("OUTREACH_INTAKE_URL must start with https://")
+            if len(self.intake_secret) < 32:
+                raise ValueError("INTAKE_SECRET must be at least 32 characters when OUTREACH_INTAKE_URL is set")
         if self.is_production:
             problems = []
             if self.secret_key == PLACEHOLDER_SECRET or len(self.secret_key) < 32:

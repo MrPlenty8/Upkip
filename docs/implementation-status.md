@@ -63,6 +63,8 @@ Docker is not installed on the development machine, so containers and the restor
 **Integrations**
 - Live SMS, WhatsApp, payment and carrier adapters are not written. Their webhooks accept only Upkip's own signed format.
 - Email replies need an inbound email service that calls the webhook.
+- Upkip has no way to erase a client's personal data yet. `python -m app.cli outreach-forget REQ-...` removes only the copy in the Outreach dashboard.
+- Requests received while the Outreach connection is off are not sent later.
 - Supplier offers are typed in by staff; supplier emails are not parsed.
 
 **Features**

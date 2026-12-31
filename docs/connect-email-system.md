@@ -19,7 +19,7 @@ Landing page  ->  Upkip request form  ->  Upkip backend  ->  POST /intake/reques
 | Part | Who builds it |
 |---|---|
 | Receiving endpoint, storage, Requests page, tests | You, in this repository |
-| Sending each request, retrying, and the "deleted" message | The Upkip agent, in `MrPlenty8/Upkip`. Not built yet |
+| Sending each request, retrying, and the "deleted" message | Built in `MrPlenty8/Upkip`: `backend/app/services/outreach.py` |
 | The shared secret, merging, and going live | The owner |
 
 ## 2. Rules
@@ -94,7 +94,7 @@ signature  f3322c55da44cdc4678305c7a8728675927a056436671ef2d7ca991871d7b73f
 
 ### Deleted request
 
-Sent when Upkip erases a client's personal data. Erase the copy, but remember the `id` so a late retry cannot bring it back.
+Sent when Upkip staff ask for the copy to be removed (`python -m app.cli outreach-forget REQ-...`). Erase the copy, but remember the `id` so a late retry cannot bring it back.
 
 ```json
 { "type": "request.deleted", "request": { "id": "7b1c4a52-0d3e-4c55-9a53-5f0a6c1f2e10" } }
