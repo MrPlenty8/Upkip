@@ -25,11 +25,11 @@ h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; line-height: 1.1; text
 .top nav { display: flex; align-items: center; gap: 12px; }
 .navlink { padding: 10px 18px; border-radius: 40px; background: #fff; color: var(--warm); font-weight: 700; }
 
-/* One clear, sunlit area for the words, in the colour of the road; the next section shows just below. */
+/* The next section shows just below. The background colour only shows on small screens, above the photo. */
 .hero { position: relative; height: clamp(600px, 94svh, 860px); overflow: hidden; background: #7a634d; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(95deg, #7a634d 14%, #7a634dd9 34%, #7a634d00 54%); pointer-events: none; }
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; transform-origin: 52% 70%; }
-.hero .backdrop { left: 13%; right: auto; mask-image: linear-gradient(90deg, #0000, #000 20%); }
+/* Wider than the hero and held to its left edge, which puts the truck on the right with real road behind the words. */
+.hero .backdrop { right: auto; width: 127%; max-width: none; object-position: 0 55%; }
 .hero-words { position: absolute; z-index: 2; left: clamp(18px, 7vw, 120px); top: 54%; translate: 0 -50%; width: min(40vw, 640px); color: #fff; text-shadow: 0 1px 14px #3a281a99; }
 @media (min-width: 641px) { .hero-words h1 span { display: block; } }
 @media (min-width: 1101px) { .hero-words h1 { font-size: clamp(56px, 5.5vw, 88px); } }
@@ -123,8 +123,7 @@ footer a:hover { text-decoration: underline; }
 
 @media (max-width: 1100px) {
   .backdrop { top: auto; bottom: 0; height: 520px; mask-image: linear-gradient(#0000, #000 22%); }
-  .hero::after { display: none; }
-  .hero .backdrop { left: 0; width: 115%; max-width: none; mask-image: linear-gradient(#0000, #000 22%); }
+  .hero .backdrop { left: 0; width: 115%; object-position: 50% 32%; mask-image: linear-gradient(#0000, #000 22%); }
   .hero-words { top: 104px; translate: none; left: 0; right: 0; width: auto; padding-inline: 18px; text-align: center; text-wrap: balance; }
   .hero-words p { margin-top: 10px; }
   .hero-words .button { margin-top: 18px; padding: 14px 38px; font-size: 19px; }
@@ -135,7 +134,7 @@ footer a:hover { text-decoration: underline; }
   .journey ol { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
-  .hero .backdrop { left: 0; width: 100%; }
+  .hero .backdrop { left: 0; width: 100%; object-position: 36% 100%; }
   .navlink, .top .button:not(.light) { display: none; }
   .brand .logo { width: 92px; }
   .hero { height: 720px; }
