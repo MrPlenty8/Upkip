@@ -1,17 +1,7 @@
 /* Everything that moves. All of it sits under .motion, which is left off for reduced-motion devices. */
 .runner { display: none; }
-.wheel, .eyes, .sun, .cloud, .courier, .stack, .rig, .hook { transform-box: fill-box; transform-origin: center; }
-.motion .wheel { animation: spin 1.3s linear infinite; }
-.motion .rig { animation: jiggle .4s ease-in-out infinite alternate; }
-.motion .eyes { animation: blink 4s infinite; }
-.motion .sun { animation: pulse 3s ease-in-out infinite; }
-.motion .cloud { animation: float 8s ease-in-out infinite alternate; }
-.motion .cloud.slow { animation-duration: 12s; animation-direction: alternate-reverse; }
-.motion .courier { animation: bob 2.4s ease-in-out infinite; }
-.motion .stack { animation: heave 2.4s ease-in-out infinite; }
-.motion .hook { transform-origin: top center; animation: swing 2.8s ease-in-out infinite alternate; }
-.motion .dashes { animation: road .7s linear infinite; }
-.motion .waves { animation: float 3s ease-in-out infinite alternate; }
+.motion .big .truck { animation: drive 2.4s cubic-bezier(.2, .7, .25, 1) backwards, idle .45s 2.4s ease-in-out infinite alternate; }
+.motion .big .road-bg { animation: settle 3s ease-out backwards; }
 .motion h1 { animation: rise .7s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .motion [data-reveal]:not(.in) { opacity: 0; }
 .motion [data-reveal].in { animation: rise .7s calc(var(--i, 0) * .14s) cubic-bezier(.3, 1.5, .5, 1) backwards; }
@@ -32,16 +22,10 @@
 .motion .steps[data-reveal].in { animation: none; }
 .motion .steps[data-reveal]:not(.in) { opacity: 1; }
 
+@keyframes drive { from { translate: -115% 0; } 85% { translate: 1.5% 0; } }
+@keyframes idle { to { translate: 0 -2px; } }
+@keyframes settle { from { scale: 1.12; } }
 @keyframes rise { from { opacity: 0; translate: 0 30px; } }
-@keyframes spin { from { rotate: 360deg; } }
-@keyframes jiggle { to { translate: 0 -3px; } }
-@keyframes blink { 0%, 93%, 100% { scale: 1; } 96% { scale: 1 .1; } }
-@keyframes pulse { 50% { scale: 1.12; } }
-@keyframes float { from { translate: -14px 0; } to { translate: 22px 0; } }
-@keyframes bob { 50% { translate: 0 -6px; } }
-@keyframes heave { 50% { translate: 0 -5px; } }
-@keyframes swing { from { rotate: 7deg; } to { rotate: -7deg; } }
-@keyframes road { to { stroke-dashoffset: -74; } }
 @keyframes travel { 0%, 10% { left: 12.5%; } 25%, 35% { left: 37.5%; } 50%, 60% { left: 62.5%; } 75%, 92% { left: 87.5%; opacity: 1; } 96% { left: 87.5%; opacity: 0; } 97% { left: 12.5%; opacity: 0; } }
 @keyframes hop { 0%, 14%, 100% { translate: 0; scale: 1; } 4% { translate: 0 -14px; scale: 1.18; } 9% { translate: 0; scale: .94; } }
 
