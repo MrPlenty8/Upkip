@@ -5,123 +5,131 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Upkip: sourcing and delivery for businesses</title>
   <meta name="description" content="Tell us what your business needs. We quote it, source it, pack it and deliver it, and you follow every step online.">
+  <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:wght@900&family=Old+Standard+TT:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <a class="brand" href="./">Upkip</a>
+
+  <header class="top wrap">
+    <a class="brand" href="./">upkip</a>
     <nav aria-label="Main">
-      <a href="#services">What we do</a>
+      <a class="current" href="./" aria-current="page">Home</a>
+      <a href="#services">Services</a>
+      <a href="#tracking">Tracking</a>
       <a href="#how">How it works</a>
-      <a href="#questions">Questions</a>
-      <a class="signin" data-app="/login" href="http://localhost:3000/login">Client sign in</a>
     </nav>
+    <div class="account">
+      <a class="button" data-app="/login" href="http://localhost:3000/login">Log in</a>
+      <a class="button outline" data-app="/request" href="http://localhost:3000/request">Request a quote</a>
+    </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-inner">
-        <div class="pitch">
-          <h1 id="hero-title">You name it. We get it to your doorstep.</h1>
-          <p>Upkip quotes, sources, packs and delivers supplies for businesses, so your team deals with one company from request to receipt.</p>
+      <img class="hero-photo" src="assets/hero.jpg" alt="A delivery worker wheels a trolley of boxes from a white van" width="1800" height="1008">
+      <div class="hero-copy wrap">
+        <h1 id="hero-title"><span>You name it.</span> <span>We get it to your doorstep.</span></h1>
+        <p>We quote, source, pack and deliver your business supplies, and you follow every step from one place.</p>
+        <div class="actions">
+          <a class="button" data-app="/request" href="http://localhost:3000/request">Request a quote</a>
+          <a class="button outline" href="#services">Learn more</a>
         </div>
-
-        <form class="waybill" data-app="/request" action="http://localhost:3000/request" method="get" aria-labelledby="form-title">
-          <div class="waybill-head">
-            <h2 id="form-title">Start a request</h2>
-            <span class="bars" aria-hidden="true"></span>
-          </div>
-          <label class="wide">What do you need?
-            <input name="item" placeholder="Water pumps" required maxlength="200">
-          </label>
-          <label>How many?
-            <input name="quantity" type="number" min="1" step="any" inputmode="decimal" placeholder="10" required>
-          </label>
-          <label>Deliver to
-            <input name="city" placeholder="City" required maxlength="120">
-          </label>
-          <button type="submit">Continue the request</button>
-          <p class="small">Next you add your company details. Nothing is ordered until you approve a quote.</p>
-        </form>
-      </div>
-
-      <svg class="road" viewBox="0 0 1200 150" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
-        <rect x="0" y="128" width="1200" height="22" fill="#142a70"/>
-        <path d="M0 139H1200" stroke="#f2b705" stroke-width="3" stroke-dasharray="34 26"/>
-        <g transform="translate(150 22)">
-          <rect x="0" y="8" width="118" height="76" fill="#0f7a5c"/>
-          <rect x="124" y="8" width="118" height="76" fill="#f2b705"/>
-          <path d="M16 18v56M34 18v56M52 18v56M70 18v56M88 18v56M104 18v56" stroke="#0a5a43" stroke-width="5"/>
-          <path d="M140 18v56M158 18v56M176 18v56M194 18v56M212 18v56M228 18v56" stroke="#c89604" stroke-width="5"/>
-          <rect x="-4" y="84" width="252" height="10" fill="#e9eff8"/>
-          <path d="M256 30h44l30 32v32h-74z" fill="#fff"/>
-          <path d="M268 40h28l20 22h-48z" fill="#1d3fa6"/>
-          <g fill="#17213d" stroke="#e9eff8" stroke-width="5"><circle cx="34" cy="98" r="14"/><circle cx="68" cy="98" r="14"/><circle cx="208" cy="98" r="14"/><circle cx="302" cy="98" r="14"/></g>
-        </g>
-      </svg>
-    </section>
-
-    <section id="services" class="section" aria-labelledby="services-title">
-      <h2 id="services-title">What we take off your desk</h2>
-      <dl class="manifest">
-        <div><dt>Sourcing</dt><dd>We ask suppliers for prices and send you one clear quote. You don't chase anyone.</dd></div>
-        <div><dt>Supply from stock</dt><dd>Items we already hold are reserved for your order as soon as you approve it.</dd></div>
-        <div><dt>Packing and checks</dt><dd>Each package is weighed, measured and checked before it leaves.</dd></div>
-        <div><dt>Delivery and tracking</dt><dd>Shipments carry a carrier and tracking number you can follow in your portal.</dd></div>
-        <div><dt>Problems and returns</dt><dd>Open a ticket against the order, the line or the package, and return what's wrong.</dd></div>
-        <div><dt>Invoices</dt><dd>Invoices in rand or US dollars, kept with the order they belong to.</dd></div>
-      </dl>
-    </section>
-
-    <section id="how" class="how" aria-labelledby="how-title">
-      <div class="section">
-        <h2 id="how-title">From request to your door</h2>
-        <ol class="route">
-          <li><h3>Ask</h3><p>Send what you need, where it goes and when. Attach drawings or a list.</p></li>
-          <li><h3>Approve</h3><p>You get a secure quote link. Accept it, decline it or ask for changes.</p></li>
-          <li><h3>We prepare</h3><p>We buy or reserve the goods, then pick, pack and check them.</p></li>
-          <li><h3>Receive</h3><p>We dispatch, you track, and the delivery is recorded against your order.</p></li>
-        </ol>
       </div>
     </section>
 
-    <section class="section split" aria-labelledby="track-title">
+    <section id="services" class="services wrap" aria-labelledby="services-title">
+      <h2 id="services-title">Three main <span>services</span></h2>
+      <p class="lead">Whether you need one spare part or a month of site supplies, you deal with one company from request to receipt. We invoice in rand or US dollars.</p>
+      <ul class="cards">
+        <li>
+          <img src="assets/icon-report.svg" alt="" width="23" height="23">
+          <h3>We quote and source it</h3>
+          <p>Send one request. We get the supplier prices and send you a single clear quote to approve.</p>
+        </li>
+        <li>
+          <img src="assets/icon-route.svg" alt="" width="23" height="23">
+          <h3>We pack and deliver it</h3>
+          <p>We buy or reserve the goods, then pick, pack and check every package before it leaves.</p>
+        </li>
+        <li>
+          <img src="assets/icon-clock.svg" alt="" width="23" height="23">
+          <h3>You track every step</h3>
+          <p>Follow the order stage, carrier and tracking number in your client portal.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="tracking" class="feature wrap" aria-labelledby="tracking-title">
+      <div class="feature-card">
+        <div class="feature-copy">
+          <h2 id="tracking-title">Stop asking where it is</h2>
+          <p>Your portal keeps each order's stage, shipments, documents and messages together. If something arrives wrong or damaged, open a ticket on the order and see it through.</p>
+          <span class="mark" aria-hidden="true">&ldquo;</span>
+        </div>
+        <div class="feature-side">
+          <img src="assets/truck-container.png" alt="" width="529" height="270" loading="lazy">
+          <a class="button" data-app="/login" href="http://localhost:3000/login">Open the client portal</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="steps wrap" aria-labelledby="how-title">
+      <h2 id="how-title" class="sr-only">How it works</h2>
+      <ol>
+        <li><span aria-hidden="true">1</span><h3>Ask</h3><p>Tell us what, where and when</p></li>
+        <li><span aria-hidden="true">2</span><h3>Approve</h3><p>Accept your quote online</p></li>
+        <li><span aria-hidden="true">3</span><h3>We prepare</h3><p>Buy, pick, pack and check</p></li>
+        <li><span aria-hidden="true">4</span><h3>Receive</h3><p>Track it to your door</p></li>
+      </ol>
+    </section>
+
+    <section class="cta wrap" aria-labelledby="cta-title">
       <div>
-        <h2 id="track-title">Stop asking where it is</h2>
-        <p>Your client portal shows each order's stage, shipments, documents and messages. The same place takes your next request.</p>
-        <a class="button" data-app="/login" href="http://localhost:3000/login">Open the client portal</a>
+        <h2 id="cta-title">What does your business need this month?</h2>
+        <p>Send us the list. You don't need an account, and nothing is ordered until you approve a quote.</p>
+        <a class="button" data-app="/request" href="http://localhost:3000/request">Request a quote</a>
       </div>
-      <figure class="ticket">
-        <figcaption>Example order</figcaption>
-        <p class="ref">ORD-2026-000123</p>
-        <ol>
-          <li class="done">Approved</li>
-          <li class="done">Preparing</li>
-          <li class="done">Packed</li>
-          <li class="here" aria-current="step">In transit</li>
-          <li>Delivered</li>
-        </ol>
-      </figure>
-    </section>
-
-    <section id="questions" class="section" aria-labelledby="q-title">
-      <h2 id="q-title">Questions buyers ask</h2>
-      <details><summary>Can I buy directly on the website?</summary><p>No. Every order starts with a request, and we quote it. Nothing is charged until you have a quote you've approved and an invoice.</p></details>
-      <details><summary>Do I need an account to ask for a price?</summary><p>No. Send a request from this page. An account lets you see your quotes, orders and invoices in one place.</p></details>
-      <details><summary>Which currencies do you quote in?</summary><p>South African rand and US dollars.</p></details>
-      <details><summary>What if something arrives wrong or damaged?</summary><p>Open a ticket on the order. We record what happened, who is handling it and what happens next.</p></details>
-    </section>
-
-    <section class="closing" aria-labelledby="close-title">
-      <h2 id="close-title">What does your site need this month?</h2>
-      <a class="button light" data-app="/request" href="http://localhost:3000/request">Request a quote</a>
+      <img src="assets/truck-trailer.png" alt="" width="439" height="267" loading="lazy">
     </section>
   </main>
 
-  <footer><p><strong>Upkip</strong> Sourcing and delivery for businesses.</p></footer>
+  <footer>
+    <div class="wrap">
+      <div class="footer-brand">
+        <p class="brand">upkip</p>
+        <p>You name it. We get it to your doorstep.</p>
+      </div>
+      <nav aria-labelledby="explore-title">
+        <h2 id="explore-title">Explore</h2>
+        <ul>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#tracking">Tracking</a></li>
+          <li><a href="#how">How it works</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="account-title">
+        <h2 id="account-title">Your account</h2>
+        <ul>
+          <li><a data-app="/request" href="http://localhost:3000/request">Request a quote</a></li>
+          <li><a data-app="/login" href="http://localhost:3000/login">Client sign in</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>What we do</h2>
+        <ul>
+          <li>Sourcing</li>
+          <li>Supply from stock</li>
+          <li>Packing and checks</li>
+          <li>Delivery and tracking</li>
+          <li>Returns</li>
+        </ul>
+      </div>
+      <p class="legal">Upkip 2026 © All rights reserved</p>
+    </div>
+  </footer>
   <script src="config.js"></script>
 </body>
 </html>
