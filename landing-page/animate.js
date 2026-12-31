@@ -41,6 +41,7 @@ function summarise() {
 // Moving forward needs a valid answer to the question on screen.
 function go(index) {
   const current = panels.findIndex((panel) => !panel.hidden);
+  closePlaces();
   if (index > current && ![...panels[current].querySelectorAll("input")].every((input) => input.reportValidity())) return;
   show(index);
 }
@@ -63,7 +64,7 @@ for (const button of form.querySelectorAll("[data-step]")) {
 const googleKey = typeof GOOGLE_KEY === "string" ? GOOGLE_KEY : ""; // An older or missing config.js must not stop the form.
 const places = form.querySelector(".places");
 const placeList = places.querySelector("ul");
-const placeNote = places.querySelector(".note");
+const placeNote = places.querySelector(".place-note");
 const placeCount = form.querySelector("#places-count");
 let lookup = new AbortController();
 let active = -1;
@@ -149,10 +150,11 @@ async function findPlaces() {
 if (googleKey) {
   for (const [name, value] of Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-controls": "places", "aria-expanded": "false" })) fields.city.setAttribute(name, value);
   fields.city.addEventListener("input", findPlaces);
-  fields.city.addEventListener("blur", closePlaces);
-  places.addEventListener("mousedown", (event) => event.preventDefault()); // Keep the list open while it is clicked.
+  // Closed by a finished click, not when the box loses focus: closing early moves the Next button away from the pointer.
+  document.addEventListener("click", (event) => { if (event.target !== fields.city) closePlaces(); });
   fields.city.addEventListener("keydown", (event) => {
     const options = [...placeList.children];
+    if (event.key === "Tab") closePlaces();
     if (!options.length) return;
     if (event.key === "Escape") closePlaces();
     else if (event.key === "Enter" && active >= 0) {
