@@ -77,8 +77,10 @@
               <button type="button" class="tile pin" data-fill="city" data-value="Likasi"><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44S10 29 10 19a14 14 0 0 1 28 0c0 10-14 25-14 25z"/><circle cx="24" cy="19" r="5"/></svg><span>Likasi</span></button>
               <button type="button" class="tile pin" data-fill="city" data-value="Kolwezi"><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44S10 29 10 19a14 14 0 0 1 28 0c0 10-14 25-14 25z"/><circle cx="24" cy="19" r="5"/></svg><span>Kolwezi</span></button>
           </div>
-          <label for="city">Or another town</label>
-          <div class="line"><input id="city" name="city" required maxlength="120" placeholder="Town and country"></div>
+          <label for="city">Or type your address</label>
+          <div class="line"><input id="city" name="city" required maxlength="120" placeholder="Street, town and country" autocomplete="off"></div>
+          <div class="places" hidden><ul id="places" role="listbox" aria-label="Suggested places"></ul><p>Not listed? Keep what you typed. <span translate="no">Google Maps</span></p></div>
+          <p class="sr" id="places-count" role="status"></p>
           <p class="summary" aria-live="polite"></p>
           <div class="nav"><button type="button" class="button light js" data-go="1">Back</button><button type="button" class="button js" data-go="3">Next</button></div>
         </fieldset>

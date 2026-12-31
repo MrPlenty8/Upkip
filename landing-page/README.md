@@ -13,6 +13,21 @@ Then open http://localhost:4000. **The form sends to the live dashboard, even fr
 - `config.js` has `CONTACT`, shown if a request cannot be sent, and `APP_URL`. "Log in" and "Track shipment" stay
   hidden until `APP_URL` is set, because they need the Upkip app online.
 
+## Address suggestions
+
+While someone types an address, Google suggests matching places in the countries listed in `config.js`. The address
+they pick, or anything they type, is sent with the request. To turn suggestions on:
+
+1. In [Google Cloud](https://console.cloud.google.com/), create a project, turn on billing and enable **Places API (New)**.
+2. Create an API key. Under application restrictions choose **Websites** and add the website's address. Under API
+   restrictions choose only **Places API (New)**. Visitors can see the key, so these limits are what protect it.
+3. Under the API's quotas, set a daily limit on autocomplete requests, and add a budget alert.
+4. Put the key in `GOOGLE_KEY` in `config.js` on the web host, not in Git.
+
+Google's price list in December 2026 gives 10,000 lookups free each month, then $2.83 per 1,000. One visitor can use several. What
+visitors type in this field goes to Google, so say so in the site's privacy notice. The "Google Maps" label under
+the suggestions is required by Google.
+
 ## How it behaves
 
 - **Build your order**: what needs shipping (anything), how many, where, with a small truck that loads as you go. It ends by asking for a name
