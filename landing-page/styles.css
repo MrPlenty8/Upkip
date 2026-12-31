@@ -83,6 +83,12 @@ input { width: 100%; min-width: 0; min-height: 50px; padding: 8px 18px; border: 
 .sign:empty { display: none; }
 
 html:not(.js-on) .js { display: none; }
+[hidden] { display: none !important; }
+.optional { font-weight: 400; color: var(--soft); }
+.reach { margin: 18px 0 0; font-size: 16px; color: var(--soft); }
+.problem { margin-top: 14px; text-align: center; font-weight: 600; color: #a80b12; }
+.problem:empty { display: none; }
+.trap { position: absolute; left: -9999px; }
 
 .road-section { padding: 70px 18px; background: var(--water); }
 .hint { margin-top: 6px; text-align: center; font-weight: 600; color: var(--soft); }

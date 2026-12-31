@@ -8,7 +8,7 @@ if (!still) root.classList.add("motion");
 const form = document.querySelector(".builder");
 const panels = [...form.querySelectorAll("[data-panel]")];
 // Looked up by id: form.elements.item is a built-in method, not the field named "item".
-const fields = Object.fromEntries(["item", "quantity", "city"].map((id) => [id, form.querySelector(`#${id}`)]));
+const fields = Object.fromEntries(["item", "quantity", "city", "name", "phone", "email"].map((id) => [id, form.querySelector(`#${id}`)]));
 
 function show(index, focus = true) {
   panels.forEach((panel, i) => { panel.hidden = i !== index; panel.classList.toggle("on", i === index); });
@@ -64,6 +64,57 @@ form.addEventListener("keydown", (event) => {
   go(current + 1);
 });
 form.addEventListener("input", summarise);
+
+// Send the request to the team. The same id goes with every try, so a retry is never stored twice.
+const problem = form.querySelector(".problem");
+const sendButton = form.querySelector('[type="submit"]');
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let id = newId();
+form.addEventListener("input", () => { problem.textContent = ""; });
+
+async function send() {
+  const body = new URLSearchParams(new FormData(form));
+  body.set("id", id);
+  for (const wait of [1500, 4000, 0]) {
+    try {
+      const reply = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+      if (reply.ok) return { ref: (await reply.json()).ref };
+      if (reply.status === 422) return { error: (await reply.json()).error };
+    } catch { /* no connection or no answer: try again */ }
+    if (wait) await pause(wait);
+  }
+  return { error: `We could not send your request. Your answers are still here, so please try again.${CONTACT ? ` Or contact us: ${CONTACT}` : ""}` };
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (sendButton.disabled) return;
+  problem.textContent = "";
+  if (!fields.phone.value.trim() && !fields.email.value.trim()) {
+    problem.textContent = "Add a phone number or an email, so we can reply.";
+    fields.phone.focus();
+    return;
+  }
+  sendButton.disabled = true;
+  sendButton.textContent = "Sending…";
+  const result = await send();
+  sendButton.disabled = false;
+  sendButton.textContent = "Get my quote";
+  if (result.error) {
+    problem.textContent = result.error;
+    return;
+  }
+  form.querySelector(".ref").textContent = result.ref;
+  show(4);
+});
+form.querySelector(".again").addEventListener("click", () => {
+  id = newId();
+  for (const key of ["item", "city"]) fields[key].value = "";
+  fields.quantity.value = 1;
+  form.querySelector("#details").value = "";
+  show(0);
+});
 show(0, false);
 
 // Ride along: the little truck drives the road to whichever stop is tapped.
