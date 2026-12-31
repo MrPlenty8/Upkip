@@ -1,7 +1,8 @@
 /* Quiet movement only. All of it sits under .motion, which is left off for reduced-motion devices. */
-/* The photo fades in once. */
-.motion .backdrop { animation: appear .8s cubic-bezier(.2, .6, .2, 1) backwards; }
+/* The photo settles once, like a camera easing back from the truck. */
+.motion .backdrop { animation: settle 5s cubic-bezier(.2, .6, .2, 1) backwards; }
 .motion fieldset.on { animation: appear .35s ease-out; }
 .motion .postcard img { transition: opacity .3s; }
 .motion .postcard img.swap { opacity: .15; }
+@keyframes settle { from { scale: 1.07; } }
 @keyframes appear { from { opacity: 0; translate: 0 10px; } }

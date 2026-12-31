@@ -20,8 +20,8 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 - **The route is an assumption**: Johannesburg, Botswana, the Kazungula crossing, Zambia, then Lubumbashi.
   Confirm the real corridor, and the list of Congo towns in the builder.
-- **The hero is a stock photograph, not an Upkip truck**: a red Scania at a fuel station, with its number plate and the
-  station's name blurred. Replace it with a photo of your own truck when you have one.
+- **The hero is a stock photograph, not an Upkip truck**: a Scania keeping left on a highway (not confirmed to be in
+  southern Africa), with its white cab repainted red. Replace it with a photo of your own truck when you have one.
 - **Destinations**: the map shows routes to every mainland southern African country, DR Congo and Tanzania. Island
   states are not shown. Remove any you do not ship to.
 
@@ -34,7 +34,7 @@ Photos from Pexels, under the [Pexels licence](https://www.pexels.com/license/):
 
 | File | Shows | Photo |
 | --- | --- | --- |
-| `hero-scania.jpg` | Red Scania truck (plate and station sign blurred) | https://www.pexels.com/photo/18942492/ |
+| `hero-scania-road.jpg` | Scania on a highway (cab repainted red) | https://www.pexels.com/photo/38729764/ |
 | `sa-road.jpg` | Road and mountains, South Africa | https://www.pexels.com/photo/15885351/ |
 | `johannesburg.jpg` | Johannesburg | https://www.pexels.com/photo/14660445/ |
 | `botswana.jpg` | Chobe, Botswana | https://www.pexels.com/photo/39464990/ |
