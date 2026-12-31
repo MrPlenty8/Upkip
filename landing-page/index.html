@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:wght@900&family=Old+Standard+TT:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="motion.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -38,23 +39,29 @@
           <a class="button outline" href="#services">Learn more</a>
         </div>
       </div>
+      <div class="hero-chip" aria-hidden="true">
+        <span class="chip-box"></span>
+        <div><small>Example order</small>
+          <div class="chip-states"><span>Quote approved</span><span>Packed</span><span>On the way</span><span>Delivered</span></div>
+        </div>
+      </div>
     </section>
 
     <section id="services" class="services wrap" aria-labelledby="services-title">
-      <h2 id="services-title">Three main <span>services</span></h2>
-      <p class="lead">Whether you need one spare part or a month of site supplies, you deal with one company from request to receipt. We invoice in rand or US dollars.</p>
+      <h2 id="services-title" data-reveal>Three main <span>services</span></h2>
+      <p class="lead" data-reveal style="--i:1">Whether you need one spare part or a month of site supplies, you deal with one company from request to receipt. We invoice in rand or US dollars.</p>
       <ul class="cards">
-        <li>
+        <li data-reveal style="--i:0">
           <img src="assets/icon-report.svg" alt="" width="23" height="23">
           <h3>We quote and source it</h3>
           <p>Send one request. We get the supplier prices and send you a single clear quote to approve.</p>
         </li>
-        <li>
+        <li data-reveal style="--i:1">
           <img src="assets/icon-route.svg" alt="" width="23" height="23">
           <h3>We pack and deliver it</h3>
           <p>We buy or reserve the goods, then pick, pack and check every package before it leaves.</p>
         </li>
-        <li>
+        <li data-reveal style="--i:2">
           <img src="assets/icon-clock.svg" alt="" width="23" height="23">
           <h3>You track every step</h3>
           <p>Follow the order stage, carrier and tracking number in your client portal.</p>
@@ -63,14 +70,20 @@
     </section>
 
     <section id="tracking" class="feature wrap" aria-labelledby="tracking-title">
-      <div class="feature-card">
+      <div class="feature-card" data-reveal>
         <div class="feature-copy">
           <h2 id="tracking-title">Stop asking where it is</h2>
           <p>Your portal keeps each order's stage, shipments, documents and messages together. If something arrives wrong or damaged, open a ticket on the order and see it through.</p>
           <span class="mark" aria-hidden="true">&ldquo;</span>
         </div>
         <div class="feature-side">
-          <img src="assets/truck-container.png" alt="" width="529" height="270" loading="lazy">
+          <div class="rig-box" aria-hidden="true">
+            <div class="rig">
+              <img src="assets/truck-container.png" alt="" width="529" height="270">
+              <span class="hub front"></span><span class="hub back"></span>
+            </div>
+            <div class="road"></div>
+          </div>
           <a class="button" data-app="/login" href="http://localhost:3000/login">Open the client portal</a>
         </div>
       </div>
@@ -78,7 +91,8 @@
 
     <section id="how" class="steps wrap" aria-labelledby="how-title">
       <h2 id="how-title" class="sr-only">How it works</h2>
-      <ol>
+      <ol data-reveal>
+        <li class="parcel" aria-hidden="true"></li>
         <li><span aria-hidden="true">1</span><h3>Ask</h3><p>Tell us what, where and when</p></li>
         <li><span aria-hidden="true">2</span><h3>Approve</h3><p>Accept your quote online</p></li>
         <li><span aria-hidden="true">3</span><h3>We prepare</h3><p>Buy, pick, pack and check</p></li>
@@ -87,12 +101,12 @@
     </section>
 
     <section class="cta wrap" aria-labelledby="cta-title">
-      <div>
+      <div data-reveal>
         <h2 id="cta-title">What does your business need this month?</h2>
         <p>Send us the list. You don't need an account, and nothing is ordered until you approve a quote.</p>
         <a class="button" data-app="/request" href="http://localhost:3000/request">Request a quote</a>
       </div>
-      <img src="assets/truck-highway.jpg" alt="A container truck on a highway in South Africa" width="1100" height="669" loading="lazy">
+      <div class="cta-photo" data-reveal style="--i:1"><img src="assets/truck-highway.jpg" alt="A container truck on a highway in South Africa" width="1100" height="669" loading="lazy"></div>
     </section>
   </main>
 
@@ -130,6 +144,8 @@
       <p class="legal">Upkip 2026 © All rights reserved</p>
     </div>
   </footer>
+  <button class="motion-toggle" type="button" hidden></button>
   <script src="config.js"></script>
+  <script src="animate.js"></script>
 </body>
 </html>

@@ -10,6 +10,10 @@ Then open http://localhost:4000. The app must be running for the buttons to work
 
 Before publishing, set `APP_URL` in `config.js` (and the matching fallback links in `index.html`) to the live address.
 
+## Animation
+
+`motion.css` and `animate.js` add the movement. Visitors can switch it off with the button in the corner, and it starts off for anyone whose device asks for reduced motion.
+
 ## Design and image credits
 
 Layout, truck illustration and icons: the Figma Community file
