@@ -8,7 +8,7 @@ ol { list-style: none; }
 a { color: inherit; text-decoration: none; }
 img, svg { display: block; max-width: 100%; }
 :focus-visible { outline: 3px solid #1565c0; outline-offset: 3px; }
-.hero :focus-visible, .top :focus-visible, footer :focus-visible, .journey :focus-visible { outline-color: var(--sun); }
+footer :focus-visible, .journey :focus-visible { outline-color: var(--sun); }
 .skip { position: absolute; left: -999px; z-index: 9; background: #fff; padding: 8px 12px; }
 .skip:focus { left: 12px; top: 12px; }
 h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 900; line-height: 1.1; text-align: center; }
@@ -23,16 +23,11 @@ h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 900; line-height: 1.1; text
 .brand { padding: 4px 12px 2px; border-radius: 18px; background: #fff; }
 .brand .logo { width: 118px; height: auto; }
 .top nav { display: flex; align-items: center; gap: 12px; }
-.navlink { padding: 8px 10px; color: #fff; font-weight: 800; text-shadow: 0 1px 8px #000a; }
+.navlink { padding: 8px 10px; color: var(--navy); font-weight: 900; text-shadow: 0 0 12px #fffa; }
 
-.hero { position: relative; height: clamp(600px, 100svh, 880px); overflow: hidden; background: #1c4f87; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, #041634a6, #04163440 34%, #0000 52%); pointer-events: none; }
-.stage { position: absolute; left: 50%; bottom: -40px; width: max(101%, 1320px); aspect-ratio: 1600 / 1067; translate: -50% 0; }
-.backdrop { width: 100%; height: 100%; }
-/* The road in the photo meets at the same far point as the truck's sides, so it also grows from there as it arrives. */
-.truck { position: absolute; left: 40%; top: 40.05%; width: 56.25%; transform-origin: -100.6% 64.9%; }
-.truck img { width: 100%; height: auto; }
-.hero-words { position: absolute; z-index: 2; left: clamp(18px, 5vw, 70px); top: 118px; max-width: min(720px, 100% - 36px); color: #fff; text-shadow: 0 2px 18px #00122eaa; }
+.hero { position: relative; height: clamp(600px, 100svh, 880px); overflow: hidden; background: #2b9ac6; }
+.backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 88%; transform-origin: 70% 75%; }
+.hero-words { position: absolute; z-index: 2; left: clamp(18px, 5vw, 70px); top: 118px; max-width: min(720px, 100% - 36px); color: var(--navy); text-shadow: 0 0 22px #fff9; }
 h1 { font-size: clamp(32px, 4.3vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -0.015em; }
 .hero-words .button { margin-top: 24px; text-shadow: none; box-shadow: 0 8px 24px #0006; }
 
@@ -64,11 +59,15 @@ html:not(.js-on) .js { display: none; }
 .hint { margin-top: 6px; text-align: center; font-weight: 800; color: #2c4a57; }
 .explorer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 36px; max-width: 1140px; margin: 28px auto 0; }
 .mapwrap { position: relative; }
-.map { width: 100%; height: auto; border-radius: 24px; background: #dcefF4; }
+/* No backdrop of its own; the top edge fades out where the map is cut off. */
+.map { width: 100%; height: auto; mask-image: linear-gradient(#0000, #000 9%); }
 .land path { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
 .names text { fill: #3f4a33; font: 800 21px Nunito, sans-serif; letter-spacing: .02em; }
 .art { fill: none; stroke: #4c5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.road-edge, .road, .road-dash { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.spur-edge, .spur, .road-edge, .road, .road-dash { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.spur-edge { stroke: #fff; stroke-width: 11; }
+.spur { stroke: var(--red); stroke-width: 6; }
+.end { fill: var(--red); stroke: #fff; stroke-width: 3; }
 .road-edge { stroke: #fff; stroke-width: 15; }
 .road { stroke: var(--red); stroke-width: 9; }
 .road-dash { stroke: #fff; stroke-width: 2; stroke-dasharray: 8 10; }
@@ -95,9 +94,6 @@ footer .logo { width: 116px; height: auto; }
 footer nav { display: flex; gap: 24px; }
 footer a:hover { text-decoration: underline; }
 
-@media (max-width: 1320px) {
-  .stage { left: auto; right: 0; width: 1320px; translate: none; }
-}
 @media (max-width: 860px) {
   .explorer { grid-template-columns: minmax(0, 1fr); }
   .journey ol { grid-template-columns: 1fr 1fr; }
@@ -106,7 +102,7 @@ footer a:hover { text-decoration: underline; }
   .navlink, .top .button:not(.light) { display: none; }
   .brand .logo { width: 92px; }
   .hero { height: 720px; }
-  .stage { right: auto; bottom: 0; left: -65%; width: 165%; mask-image: linear-gradient(#0000, #000 18%); }
+  .backdrop { top: auto; height: 460px; object-position: 86% 100%; mask-image: linear-gradient(#0000, #000 28%); }
   .hero-words { top: 104px; }
   .tiles { grid-template-columns: repeat(3, 1fr); }
   .tiles.three { gap: 6px; }

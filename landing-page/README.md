@@ -20,9 +20,11 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 - **The route is an assumption**: Johannesburg, Botswana, the Kazungula crossing, Zambia, then Lubumbashi.
   Confirm the real corridor, and the list of Congo towns in the builder.
-- **The hero is a composite**, not a photograph of one place: mountains, ground and road surface come from three photos,
-  the lane lines were drawn, and the owner's truck image was placed on top with a shadow. Confirm you hold the rights to
-  the truck image, or use your own vehicle.
+- **The hero is a stock photograph, not an Upkip truck**, and it was taken outside southern Africa (it shows a US
+  carrier). That carrier's lettering and number plate were retouched out, and the picture was flipped so the truck
+  keeps to the left. Replace it with a photo of your own truck when you have one.
+- **Destinations**: the map shows routes to every mainland southern African country, DR Congo and Tanzania. Island
+  states are not shown. Remove any you do not ship to.
 
 ## Artwork
 
@@ -33,9 +35,7 @@ Photos from Pexels, under the [Pexels licence](https://www.pexels.com/license/):
 
 | File | Shows | Photo |
 | --- | --- | --- |
-| `hero-road.jpg` | Mountains, listed as South Africa | https://www.pexels.com/photo/5504237/ |
-| `hero-road.jpg` | Gravel ground, Namibia | https://www.pexels.com/photo/39260648/ |
-| `hero-road.jpg` | Road surface, South Africa | https://www.pexels.com/photo/15885351/ |
+| `hero-road.jpg` | Red truck on a highway (retouched and flipped) | https://www.pexels.com/photo/27099095/ |
 | `sa-road.jpg` | Road and mountains, South Africa | https://www.pexels.com/photo/15885351/ |
 | `johannesburg.jpg` | Johannesburg | https://www.pexels.com/photo/14660445/ |
 | `botswana.jpg` | Chobe, Botswana | https://www.pexels.com/photo/39464990/ |
