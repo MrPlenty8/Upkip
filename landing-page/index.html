@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="motion.css">
 </head>
 <body>
@@ -46,23 +46,26 @@
         </div>
         <fieldset data-panel>
           <legend tabindex="-1">What do you need shipped?</legend>
-          <p class="lead">Anything at all. Let us know.</p>
-          <label class="sr" for="item">What do you need shipped?</label>
-          <div class="line"><input id="item" name="item" required maxlength="200" placeholder="Type it here" autocomplete="off"><button type="button" class="button js" data-go="1">Next</button></div>
+          <label for="item">Type anything you would like us to ship</label>
+          <textarea id="item" name="item" class="list" required maxlength="180" rows="4" placeholder="One thing on each line"></textarea>
           <div class="chips js">
-              <button type="button" class="chip" data-fill="item" data-value="Drinking water">Drinking water</button>
-              <button type="button" class="chip" data-fill="item" data-value="Food">Food</button>
-              <button type="button" class="chip" data-fill="item" data-value="Cement">Cement</button>
-              <button type="button" class="chip" data-fill="item" data-value="Furniture">Furniture</button>
-              <button type="button" class="chip" data-fill="item" data-value="Medical supplies">Medical supplies</button>
               <button type="button" class="chip" data-fill="item" data-value="Machinery">Machinery</button>
-              <button type="button" class="chip" data-fill="item" data-value="Vehicle parts">Vehicle parts</button>
-              <button type="button" class="chip" data-fill="item" data-value="Pumps">Pumps</button>
-              <button type="button" class="chip" data-fill="item" data-value="Tools">Tools</button>
+              <button type="button" class="chip" data-fill="item" data-value="Electrical equipment">Electrical equipment</button>
+              <button type="button" class="chip" data-fill="item" data-value="Trucks">Trucks</button>
+              <button type="button" class="chip" data-fill="item" data-value="Steel">Steel</button>
+              <button type="button" class="chip" data-fill="item" data-value="Plastics">Plastics</button>
+              <button type="button" class="chip" data-fill="item" data-value="Medicines">Medicines</button>
+              <button type="button" class="chip" data-fill="item" data-value="Maize and rice">Maize and rice</button>
+              <button type="button" class="chip" data-fill="item" data-value="Clothing">Clothing</button>
+              <button type="button" class="chip" data-fill="item" data-value="Frozen meat">Frozen meat</button>
+              <button type="button" class="chip" data-fill="item" data-value="Tyres">Tyres</button>
           </div>
+          <label for="details">Add information <span class="optional">(optional)</span></label>
+          <textarea id="details" name="details" maxlength="1800" rows="3" placeholder="Size, weight, brand, or anything we should know"></textarea>
+          <div class="nav js"><button type="button" class="button" data-go="1">Next</button></div>
         </fieldset>
         <fieldset data-panel>
-          <legend tabindex="-1">How many?</legend>
+          <legend tabindex="-1" class="many">How many?</legend>
           <div class="stepper">
             <button type="button" class="js" data-step="-1" aria-label="One fewer">−</button>
             <input id="quantity" name="quantity" aria-label="Quantity" type="number" min="1" step="any" value="1" inputmode="decimal" required>
@@ -77,8 +80,10 @@
               <button type="button" class="tile pin" data-fill="city" data-value="Likasi"><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44S10 29 10 19a14 14 0 0 1 28 0c0 10-14 25-14 25z"/><circle cx="24" cy="19" r="5"/></svg><span>Likasi</span></button>
               <button type="button" class="tile pin" data-fill="city" data-value="Kolwezi"><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44S10 29 10 19a14 14 0 0 1 28 0c0 10-14 25-14 25z"/><circle cx="24" cy="19" r="5"/></svg><span>Kolwezi</span></button>
           </div>
-          <label for="city">Or another town</label>
-          <div class="line"><input id="city" name="city" required maxlength="120" placeholder="Town and country"></div>
+          <label for="city">Or type your address</label>
+          <div class="line"><input id="city" name="city" required maxlength="120" placeholder="Street, town and country" autocomplete="off"></div>
+          <div class="places" hidden><ul id="places" role="listbox" aria-label="Suggested places"></ul><p><span class="place-note"></span> <span class="google" translate="no">Google Maps</span></p></div>
+          <p class="sr" id="places-count" role="status"></p>
           <p class="summary" aria-live="polite"></p>
           <div class="nav"><button type="button" class="button light js" data-go="1">Back</button><button type="button" class="button js" data-go="3">Next</button></div>
         </fieldset>
@@ -88,10 +93,8 @@
           <input id="name" name="name" required maxlength="200" autocomplete="name">
           <label for="phone">Phone or WhatsApp</label>
           <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+243 ...">
-          <label for="email">Email</label>
+          <label for="email">Email <span class="optional">(optional)</span></label>
           <input id="email" name="email" type="email" maxlength="254" autocomplete="email">
-          <label for="details">Anything else? <span class="optional">(optional)</span></label>
-          <input id="details" name="details" maxlength="2000">
           <div class="trap" aria-hidden="true"><label for="leave_blank">Leave this empty</label><input id="leave_blank" name="leave_blank" tabindex="-1" autocomplete="off"></div>
           <p class="lead reach">A phone number or an email is enough. We only use it to answer you.</p>
           <p class="problem" role="alert"></p>
@@ -145,6 +148,10 @@
   </main>
 
   <footer>
+    <a class="whatsapp" href="#" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 41l2.600-9.300A17.500 17.500 0 1 1 16.300 38.400z"/><path class="call" d="M17.500 15.500c-2 2-1.500 6 3 10.500s8.500 5 10.500 3l1-2.500-4.500-2.500-2 1.800c-2-.8-3.700-2.500-4.500-4.500l1.800-2-2.500-4.500z"/></svg>
+      <span><span class="ask">Want more information? WhatsApp us</span> <strong class="number"></strong></span>
+    </a>
     <svg xmlns="http://www.w3.org/2000/svg" class="logo" role="img" aria-label="Upkip" viewBox="-8 -8 216 100" width="216" height="100">
 <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 28V46Q10 61 25 61Q39 61 39 46V28" transform="translate(0 4) rotate(-4 10 45)" stroke="#161b33" stroke-width="23"/><path d="M55 28V80M55 37Q61 26 72 28Q86 31 84 45Q82 61 68 61Q60 61 55 54" transform="translate(0 4) rotate(3 55 45)" stroke="#161b33" stroke-width="23"/><path d="M102 10V61M126 28L104 46M112 40L128 61" transform="translate(0 4) rotate(-3 102 45)" stroke="#161b33" stroke-width="23"/><path d="M145 30V61" transform="translate(0 4) rotate(4 145 45)" stroke="#161b33" stroke-width="23"/><path d="M163 28V80M163 37Q169 26 180 28Q194 31 192 45Q190 61 176 61Q168 61 163 54" transform="translate(0 4) rotate(-3 163 45)" stroke="#161b33" stroke-width="23"/><path d="M10 28V46Q10 61 25 61Q39 61 39 46V28" transform="translate(0 0) rotate(-4 10 45)" stroke="#ffd23f" stroke-width="21"/><path d="M55 28V80M55 37Q61 26 72 28Q86 31 84 45Q82 61 68 61Q60 61 55 54" transform="translate(0 0) rotate(3 55 45)" stroke="#ffd23f" stroke-width="21"/><path d="M102 10V61M126 28L104 46M112 40L128 61" transform="translate(0 0) rotate(-3 102 45)" stroke="#ffd23f" stroke-width="21"/><path d="M145 30V61" transform="translate(0 0) rotate(4 145 45)" stroke="#ffd23f" stroke-width="21"/><path d="M163 28V80M163 37Q169 26 180 28Q194 31 192 45Q190 61 176 61Q168 61 163 54" transform="translate(0 0) rotate(-3 163 45)" stroke="#ffd23f" stroke-width="21"/><path d="M10 28V46Q10 61 25 61Q39 61 39 46V28" transform="translate(0 0) rotate(-4 10 45)" stroke="#d90f18" stroke-width="11"/><path d="M55 28V80M55 37Q61 26 72 28Q86 31 84 45Q82 61 68 61Q60 61 55 54" transform="translate(0 0) rotate(3 55 45)" stroke="#d90f18" stroke-width="11"/><path d="M102 10V61M126 28L104 46M112 40L128 61" transform="translate(0 0) rotate(-3 102 45)" stroke="#d90f18" stroke-width="11"/><path d="M145 30V61" transform="translate(0 0) rotate(4 145 45)" stroke="#d90f18" stroke-width="11"/><path d="M163 28V80M163 37Q169 26 180 28Q194 31 192 45Q190 61 176 61Q168 61 163 54" transform="translate(0 0) rotate(-3 163 45)" stroke="#d90f18" stroke-width="11"/></g>
 <g transform="rotate(10 147 11)" stroke="#161b33" stroke-width="3" stroke-linejoin="round"><rect x="135" y="0" width="24" height="20" rx="4" fill="#f0a84c"/><rect x="143" y="1.5" width="8" height="9" fill="#ffd23f" stroke="none"/></g>
@@ -152,7 +159,7 @@
     <nav aria-label="Footer"><a href="#build">Start Shipping</a><a data-app="/login" href="#" hidden>Track shipment</a></nav>
     <p>© 2026 Upkip</p>
   </footer>
-  <script src="config.js"></script>
-  <script src="animate.js"></script>
+  <script src="config.js?v=5"></script>
+  <script src="animate.js?v=5"></script>
 </body>
 </html>

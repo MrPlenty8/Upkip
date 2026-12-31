@@ -25,27 +25,47 @@ function load(item, city) {
   while (crates.children.length < count) crates.append(document.createElement("b"));
   while (crates.children.length > count) crates.lastChild.remove();
   lorry.querySelector(".cargo").textContent = item || "Your goods here";
-  lorry.querySelector(".sign").textContent = city ? `To ${city}` : "";
+  lorry.querySelector(".sign").textContent = city ? `To ${city.length > 24 ? `${city.slice(0, 23).trim()}…` : city}` : "";
 }
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// What to ship: one thing on each line.
+const goods = () => fields.item.value.split("\n").map((line) => line.trim()).filter(Boolean);
+
 function summarise() {
-  const item = fields.item.value.trim();
+  const list = goods();
+  const item = list.join(", ");
   const city = fields.city.value.trim();
-  load(item, city);
-  form.querySelector(".summary").textContent = item && city ? `${fields.quantity.value} × ${item}, to ${city}` : "";
-  for (const tile of form.querySelectorAll("[data-fill]")) tile.setAttribute("aria-pressed", String(fields[tile.dataset.fill].value === tile.dataset.value));
+  load(list.length > 1 ? `${list[0]} +${list.length - 1} more` : item, city);
+  form.querySelector(".many").textContent = list.length > 1 ? "How many in total?" : "How many?";
+  form.querySelector(".summary").textContent = item && city ? `${list.length > 1 ? `${item} (${fields.quantity.value} in total)` : `${fields.quantity.value} × ${item}`}, to ${city}` : "";
+  for (const tile of form.querySelectorAll("[data-fill]")) tile.setAttribute("aria-pressed", String(tile.dataset.fill === "item" ? list.includes(tile.dataset.value) : city === tile.dataset.value));
 }
 
 // Moving forward needs a valid answer to the question on screen.
 function go(index) {
   const current = panels.findIndex((panel) => !panel.hidden);
-  if (index > current && ![...panels[current].querySelectorAll("input")].every((input) => input.reportValidity())) return;
+  closePlaces();
+  if (current === 0) {
+    const list = goods();
+    fields.item.value = list.join("\n");
+    if (Number(fields.quantity.value) < list.length) fields.quantity.value = list.length; // At least one of each.
+  }
+  if (index > current && ![...panels[current].querySelectorAll("input, textarea")].every((input) => input.reportValidity())) return;
   show(index);
 }
 
 for (const tile of form.querySelectorAll("[data-fill]")) {
   tile.addEventListener("click", () => {
-    fields[tile.dataset.fill].value = tile.dataset.value;
+    const { fill, value } = tile.dataset;
+    if (fill === "item") {
+      // Adds a line, or takes it away again.
+      const list = goods();
+      const next = (list.includes(value) ? list.filter((line) => line !== value) : [...list, value]).join("\n");
+      if (next.length <= fields.item.maxLength) fields.item.value = next;
+    } else fields[fill].value = value;
+    closePlaces();
     summarise();
   });
 }
@@ -56,6 +76,116 @@ for (const button of form.querySelectorAll("[data-step]")) {
     summarise();
   });
 }
+// Suggest real addresses from Google while the address is typed. Anything typed is still accepted.
+const googleKey = typeof GOOGLE_KEY === "string" ? GOOGLE_KEY : ""; // An older or missing config.js must not stop the form.
+const places = form.querySelector(".places");
+const placeList = places.querySelector("ul");
+const placeNote = places.querySelector(".place-note");
+const placeCount = form.querySelector("#places-count");
+let lookup = new AbortController();
+let active = -1;
+
+function closePlaces() {
+  lookup.abort();
+  closeList();
+}
+
+function closeList() {
+  places.hidden = true;
+  placeList.replaceChildren();
+  placeCount.textContent = "";
+  active = -1;
+  if (googleKey) fields.city.setAttribute("aria-expanded", "false");
+  fields.city.removeAttribute("aria-activedescendant");
+}
+
+function choosePlace(option) {
+  fields.city.value = option.dataset.value;
+  closePlaces();
+  summarise();
+}
+
+// A line under the box, so it is always clear what the suggestions are doing.
+function tell(message) {
+  closeList();
+  placeNote.textContent = message;
+  places.hidden = false;
+}
+
+function showPlaces(found) {
+  closeList();
+  if (!found.length) return tell("No match on Google Maps. Keep what you typed.");
+  placeNote.textContent = "Not listed? Keep what you typed.";
+  found.forEach((place, i) => {
+    const option = document.createElement("li");
+    option.id = `place-${i}`;
+    option.role = "option";
+    option.ariaSelected = "false";
+    option.dataset.value = place.text.text;
+    const area = document.createElement("small");
+    area.textContent = place.structuredFormat.secondaryText?.text ?? "";
+    option.append(place.structuredFormat.mainText.text, area);
+    option.addEventListener("click", () => choosePlace(option));
+    placeList.append(option);
+  });
+  places.hidden = false;
+  placeCount.textContent = `${found.length} suggested. Use the up and down arrows to choose.`;
+  fields.city.setAttribute("aria-expanded", "true");
+}
+
+async function findPlaces() {
+  lookup.abort();
+  const input = fields.city.value.trim();
+  if (input.length < 3) return closePlaces();
+  lookup = new AbortController();
+  const { signal } = lookup;
+  if (!placeList.children.length) tell("Searching Google Maps…"); // Otherwise the last list stays until the new one is here.
+  await pause(300); // Wait for a gap in the typing, because each lookup counts towards the Google bill.
+  if (signal.aborted) return;
+  try {
+    const reply = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+      method: "POST",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": googleKey,
+        "X-Goog-FieldMask": "suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat",
+      },
+      body: JSON.stringify({ input, languageCode: "en" }),
+    });
+    if (!reply.ok) throw new Error(`Google answered ${reply.status}. Check the key in config.js.`);
+    const found = ((await reply.json()).suggestions ?? []).map((s) => s.placePrediction).filter((p) => p?.text.text.length <= fields.city.maxLength);
+    if (!signal.aborted) showPlaces(found);
+  } catch (error) {
+    if (signal.aborted) return;
+    console.warn("No address suggestions:", error.message); // The form works without them.
+    tell("Suggestions are not available right now. Type your full address.");
+  }
+}
+
+if (googleKey) {
+  for (const [name, value] of Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-controls": "places", "aria-expanded": "false" })) fields.city.setAttribute(name, value);
+  fields.city.addEventListener("input", findPlaces);
+  // Closed by a finished click, not when the box loses focus: closing early moves the Next button away from the pointer.
+  document.addEventListener("click", (event) => { if (event.target !== fields.city) closePlaces(); });
+  fields.city.addEventListener("keydown", (event) => {
+    const options = [...placeList.children];
+    if (event.key === "Tab") closePlaces();
+    if (!options.length) return;
+    if (event.key === "Escape") closePlaces();
+    else if (event.key === "Enter" && active >= 0) {
+      event.stopPropagation();
+      event.preventDefault();
+      choosePlace(options[active]);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      active = event.key === "ArrowDown" ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1;
+      options.forEach((option, i) => { option.ariaSelected = String(i === active); });
+      fields.city.setAttribute("aria-activedescendant", options[active].id);
+    }
+  });
+}
+
 // Enter moves to the next question instead of sending a half-filled form.
 form.addEventListener("keydown", (event) => {
   const current = panels.findIndex((panel) => !panel.hidden);
@@ -69,13 +199,13 @@ form.addEventListener("input", summarise);
 const problem = form.querySelector(".problem");
 const sendButton = form.querySelector('[type="submit"]');
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let id = newId();
 form.addEventListener("input", () => { problem.textContent = ""; });
 
 async function send() {
   const body = new URLSearchParams(new FormData(form));
   body.set("id", id);
+  body.set("item", goods().join(", "));
   for (const wait of [1500, 4000, 0]) {
     try {
       const reply = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
