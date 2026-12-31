@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const nunito = Nunito({ subsets: ["latin"], variable: "--font", display: "swap" });
+// Stack Sans Text (SIL Open Font License), served by the app itself: this Next.js release does not list it.
+const stackSans = localFont({ src: "./fonts/stack-sans-text.woff2", variable: "--font", weight: "200 700", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Upkip: sourcing and delivery for businesses", template: "%s | Upkip" },
@@ -11,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" className={nunito.variable}><body>{children}</body></html>;
+  return <html lang="en" className={stackSans.variable}><body>{children}</body></html>;
 }
