@@ -1,35 +1,8 @@
-/* Everything that moves. All of it sits under .motion, which is left off for reduced-motion devices. */
-.runner { display: none; }
-.motion .big .truck { animation: drive 2.4s cubic-bezier(.2, .7, .25, 1) backwards, idle .45s 2.4s ease-in-out infinite alternate; }
-.motion .big .road-bg { animation: settle 3s ease-out backwards; }
-.motion h1 { animation: rise .7s cubic-bezier(.3, 1.6, .5, 1) backwards; }
-.motion [data-reveal]:not(.in) { opacity: 0; }
-.motion [data-reveal].in { animation: rise .7s calc(var(--i, 0) * .14s) cubic-bezier(.3, 1.5, .5, 1) backwards; }
-
-.cards > li, .button, .scene { transition: translate .2s cubic-bezier(.3, 2, .5, 1), scale .25s, box-shadow .2s; }
-.motion .cards > li:hover { translate: 0 -8px; box-shadow: 0 18px 30px #000b3822; }
-.motion .button:hover { scale: 1.04; }
-.motion .shot:hover .scene { scale: 1.06; }
-
-.motion .steps { position: relative; padding-top: 46px; }
-.motion .steps::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 20px; border-top: 4px dashed #c3c7d6; }
-.motion .runner { display: block; position: absolute; top: 4px; left: 12.5%; width: 36px; height: 32px; margin-left: -18px; border: 3px solid #161b33; border-radius: 7px; background: linear-gradient(90deg, #f0a84c 36%, var(--sun) 36% 64%, #f0a84c 64%); }
-.motion .steps.in .runner { animation: travel 8s ease-in-out infinite; }
-.motion .steps.in > li > span { animation: hop 8s ease-in-out infinite; }
-.motion .steps.in > li:nth-child(3) > span { animation-delay: 2s; }
-.motion .steps.in > li:nth-child(4) > span { animation-delay: 4s; }
-.motion .steps.in > li:nth-child(5) > span { animation-delay: 6s; }
-.motion .steps[data-reveal].in { animation: none; }
-.motion .steps[data-reveal]:not(.in) { opacity: 1; }
-
-@keyframes drive { from { translate: -115% 0; } 85% { translate: 1.5% 0; } }
-@keyframes idle { to { translate: 0 -2px; } }
-@keyframes settle { from { scale: 1.12; } }
-@keyframes rise { from { opacity: 0; translate: 0 30px; } }
-@keyframes travel { 0%, 10% { left: 12.5%; } 25%, 35% { left: 37.5%; } 50%, 60% { left: 62.5%; } 75%, 92% { left: 87.5%; opacity: 1; } 96% { left: 87.5%; opacity: 0; } 97% { left: 12.5%; opacity: 0; } }
-@keyframes hop { 0%, 14%, 100% { translate: 0; scale: 1; } 4% { translate: 0 -14px; scale: 1.18; } 9% { translate: 0; scale: .94; } }
-
-@media (max-width: 700px) {
-  .motion .steps { padding-top: 0; }
-  .motion .steps::before, .motion .runner { display: none; }
-}
+/* Quiet movement only. All of it sits under .motion, which is left off for reduced-motion devices. */
+/* The truck eases a little way down the road once, growing about the road's vanishing point. */
+.motion .truck { animation: arrive 4.5s cubic-bezier(.2, .6, .2, 1) backwards; }
+.motion fieldset.on { animation: appear .35s ease-out; }
+.motion .postcard img { transition: opacity .3s; }
+.motion .postcard img.swap { opacity: .15; }
+@keyframes arrive { from { scale: .9; } }
+@keyframes appear { from { opacity: 0; translate: 0 10px; } }
