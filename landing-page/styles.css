@@ -1,5 +1,5 @@
 /* A road poster: photo sky, a map in warm land colours, Upkip red for every action. */
-:root { --red: #d90f18; --navy: #000b38; --ink: #14172b; --sand: #fbf3df; --sun: #ffd23f; --water: #cfe6ee; }
+:root { --red: #d90f18; --navy: #000b38; --ink: #4a281c; --warm: #5e2413; --soft: #76503f; --sand: #fbf3df; --sun: #ffd23f; --water: #cfe6ee; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.5 Nunito, system-ui, sans-serif; }
@@ -11,11 +11,11 @@ img, svg { display: block; max-width: 100%; }
 footer :focus-visible, .journey :focus-visible { outline-color: var(--sun); }
 .skip { position: absolute; left: -999px; z-index: 9; background: #fff; padding: 8px 12px; }
 .skip:focus { left: 12px; top: 12px; }
-h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 900; line-height: 1.1; text-align: center; }
+h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; line-height: 1.1; text-align: center; }
 
-.button { display: inline-block; padding: 12px 24px; border: 2px solid var(--red); border-radius: 40px; background: var(--red); color: #fff; font: 800 16px/1.4 Nunito, sans-serif; white-space: nowrap; cursor: pointer; }
+.button { display: inline-block; padding: 12px 24px; border: 2px solid var(--red); border-radius: 40px; background: var(--red); color: #fff; font: 600 16px/1.4 Nunito, sans-serif; white-space: nowrap; cursor: pointer; }
 .button:hover { background: #ad0b12; border-color: #ad0b12; }
-.button.light { background: #fff; border-color: #fff; color: var(--navy); box-shadow: inset 0 0 0 2px #c9cde0; }
+.button.light { background: #fff; border-color: #fff; color: var(--warm); box-shadow: inset 0 0 0 2px #c9cde0; }
 .button.light:hover { background: var(--sand); }
 .button.big { padding: 16px 34px; font-size: 19px; }
 
@@ -23,46 +23,46 @@ h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 900; line-height: 1.1; text
 .brand { padding: 4px 12px 2px; border-radius: 18px; background: #fff; }
 .brand .logo { width: 118px; height: auto; }
 .top nav { display: flex; align-items: center; gap: 12px; }
-.navlink { padding: 8px 10px; color: var(--navy); font-weight: 900; text-shadow: 0 0 12px #fffa; }
+.navlink { padding: 8px 10px; color: var(--warm); font-weight: 700; text-shadow: 0 0 12px #fffa; }
 
 .hero { position: relative; height: clamp(600px, 100svh, 880px); overflow: hidden; background: #2b9ac6; }
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 88%; transform-origin: 70% 75%; }
-.hero-words { position: absolute; z-index: 2; left: clamp(18px, 5vw, 70px); top: 118px; max-width: min(720px, 100% - 36px); color: var(--navy); text-shadow: 0 0 22px #fff9; }
-h1 { font-size: clamp(32px, 4.3vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -0.015em; }
+.hero-words { position: absolute; z-index: 2; left: clamp(18px, 5vw, 70px); top: 118px; max-width: min(720px, 100% - 36px); color: var(--warm); text-shadow: 0 0 22px #fff9; }
+h1 { font-size: clamp(32px, 4.3vw, 60px); font-weight: 700; line-height: 1.08; letter-spacing: -0.015em; }
 .hero-words .button { margin-top: 24px; text-shadow: none; box-shadow: 0 8px 24px #0006; }
 
 .build { padding: 70px 18px; background: var(--sand); scroll-margin-top: 0; }
 .builder { max-width: 760px; margin: 28px auto 0; }
 fieldset { margin: 0 0 16px; padding: 28px clamp(16px, 4vw, 40px) 32px; border: 0; border-radius: 26px; background: #fff; box-shadow: 0 14px 40px #6b4a0d1c; min-width: 0; }
-legend { float: left; width: 100%; margin-bottom: 20px; font-size: 26px; font-weight: 900; text-align: center; }
+legend { float: left; width: 100%; margin-bottom: 20px; font-size: 26px; font-weight: 700; text-align: center; }
 legend + * { clear: both; }
 legend:focus { outline: none; }
 .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .tiles.three { grid-template-columns: repeat(3, 1fr); }
-.tile { display: grid; justify-items: center; gap: 8px; padding: 18px 6px 14px; border: 2px solid #eadfc2; border-radius: 18px; background: #fff; color: var(--ink); font: 800 15px/1.2 Nunito, sans-serif; cursor: pointer; }
+.tile { display: grid; justify-items: center; gap: 8px; padding: 18px 6px 14px; border: 2px solid #eadfc2; border-radius: 18px; background: #fff; color: var(--ink); font: 600 15px/1.2 Nunito, sans-serif; cursor: pointer; }
 .tile:hover { border-color: var(--red); }
 .tile[aria-pressed="true"] { border-color: var(--red); background: #fdeced; }
 .icon { width: 52px; height: 52px; fill: none; stroke: var(--red); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-label { display: block; margin: 22px 0 8px; font-weight: 800; }
+label { display: block; margin: 22px 0 8px; font-weight: 600; }
 .line { display: flex; gap: 10px; }
 input { width: 100%; min-width: 0; min-height: 50px; padding: 8px 18px; border: 1px solid #8b90a3; border-radius: 30px; font: inherit; }
 .stepper { display: flex; justify-content: center; align-items: center; gap: 16px; }
-.stepper input { width: 150px; font-size: 34px; font-weight: 900; text-align: center; }
-.stepper button { flex: none; width: 58px; height: 58px; border: 2px solid var(--red); border-radius: 50%; background: #fff; color: var(--red); font: 800 28px/1 Nunito, sans-serif; cursor: pointer; }
+.stepper input { width: 150px; font-size: 34px; font-weight: 700; text-align: center; }
+.stepper button { flex: none; width: 58px; height: 58px; border: 2px solid var(--red); border-radius: 50%; background: #fff; color: var(--red); font: 600 28px/1 Nunito, sans-serif; cursor: pointer; }
 .nav { display: flex; justify-content: center; gap: 12px; margin-top: 26px; }
-.summary { margin-top: 18px; font-size: 19px; font-weight: 800; text-align: center; }
+.summary { margin-top: 18px; font-size: 19px; font-weight: 600; text-align: center; }
 .promise { text-align: center; color: #5c4a1f; font-weight: 700; font-size: 15px; }
 .progress { display: none; }
 html:not(.js-on) .js { display: none; }
 
 .road-section { padding: 70px 18px; background: var(--water); }
-.hint { margin-top: 6px; text-align: center; font-weight: 800; color: #2c4a57; }
+.hint { margin-top: 6px; text-align: center; font-weight: 600; color: var(--soft); }
 .explorer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 36px; max-width: 1140px; margin: 28px auto 0; }
 .mapwrap { position: relative; }
 /* No backdrop of its own; the top edge fades out where the map is cut off. */
 .map { width: 100%; height: auto; mask-image: linear-gradient(#0000, #000 9%); }
 .land path { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
-.names text { fill: #3f4a33; font: 800 21px Nunito, sans-serif; letter-spacing: .02em; }
+.names text { fill: var(--warm); font: 600 21px Nunito, sans-serif; letter-spacing: .02em; }
 .art { fill: none; stroke: #4c5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .spur-edge, .spur, .road-edge, .road, .road-dash { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .spur-edge { stroke: #fff; stroke-width: 11; }
@@ -74,20 +74,20 @@ html:not(.js-on) .js { display: none; }
 #rig .disc, #rig .tip { fill: var(--navy); stroke: #fff; stroke-width: 3; }
 #rig path { fill: #fff; }
 #rig .wheel { fill: var(--sun); }
-.stop { position: absolute; translate: -13px -50%; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: 900 14px/1 Nunito, sans-serif; color: var(--ink); cursor: pointer; }
+.stop { position: absolute; translate: -13px -50%; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: 700 14px/1 Nunito, sans-serif; color: var(--ink); cursor: pointer; }
 .stop::before { content: ""; flex: none; width: 26px; height: 26px; border: 6px solid var(--red); border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0005; }
 .stop span { margin-left: 16px; padding: 6px 11px; border-radius: 20px; background: #fff; box-shadow: 0 2px 8px #0003; }
 .stop[aria-pressed="true"] span { background: var(--navy); color: #fff; }
 .postcard { padding: 12px 12px 22px; border-radius: 22px; background: #fff; box-shadow: 0 18px 44px #0b364a2e; text-align: center; }
 .postcard img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
-.postcard figcaption { margin: 16px 0 14px; font-size: 22px; font-weight: 900; }
-.note { margin-top: 18px; text-align: center; font-size: 14px; color: #2c4a57; }
+.postcard figcaption { margin: 16px 0 14px; font-size: 22px; font-weight: 700; }
+.note { margin-top: 18px; text-align: center; font-size: 14px; color: var(--soft); }
 
 .journey { padding: 80px 18px 90px; color: #fff; background: linear-gradient(#000b38b3, #000b3866), url(assets/sa-road.jpg) center 60% / cover; }
 .journey ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 900px; margin: 34px auto 0; }
 .journey li { display: grid; justify-items: center; padding: 22px 8px; border-radius: 22px; background: #fff; color: var(--ink); }
-.journey strong { margin-top: 10px; font-size: 21px; font-weight: 900; }
-.journey li span { font-size: 15px; color: #4c5066; }
+.journey strong { margin-top: 10px; font-size: 21px; font-weight: 700; }
+.journey li span { font-size: 15px; color: var(--soft); }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: var(--navy); color: #fff; font-weight: 700; }
 footer .logo { width: 116px; height: auto; }
