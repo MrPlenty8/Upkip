@@ -5,4 +5,6 @@
 .motion .postcard img { transition: opacity .3s; }
 .motion .postcard img.swap { opacity: .15; }
 @keyframes settle { from { scale: 1.07; } }
+.motion .crates b { animation: drop .35s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes drop { from { opacity: 0; translate: 0 -18px; } }
 @keyframes appear { from { opacity: 0; translate: 0 10px; } }

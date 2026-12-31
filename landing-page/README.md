@@ -12,7 +12,7 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 ## How it behaves
 
-- **Build your order**: what, how many, where. It ends on the app's `/request` page with those three filled in.
+- **Build your order**: what needs shipping (anything), how many, where, with a small truck that loads as you go. It ends on the app's `/request` page with those three filled in.
 - **Ride along**: tapping a stop drives the truck there on the map and changes the photo.
 - Without JavaScript the builder is one ordinary form. Devices that ask for reduced motion get no movement.
 

@@ -7,20 +7,31 @@ if (!still) root.classList.add("motion");
 // Build your order: one question at a time.
 const form = document.querySelector(".builder");
 const panels = [...form.querySelectorAll("[data-panel]")];
-const dots = [...form.querySelectorAll(".progress li")];
 // Looked up by id: form.elements.item is a built-in method, not the field named "item".
 const fields = Object.fromEntries(["item", "quantity", "city"].map((id) => [id, form.querySelector(`#${id}`)]));
 
 function show(index, focus = true) {
   panels.forEach((panel, i) => { panel.hidden = i !== index; panel.classList.toggle("on", i === index); });
-  dots.forEach((dot, i) => dot.classList.toggle("done", i <= index));
   summarise();
   if (focus) panels[index].querySelector("legend").focus({ preventScroll: true });
+}
+
+const lorry = form.querySelector(".rig");
+const crates = lorry.querySelector(".crates");
+
+// The little truck shows what has been chosen so far: its cargo, how much of it, and where it is going.
+function load(item, city) {
+  const count = item ? Math.min(12, Math.max(1, Math.round(Number(fields.quantity.value) || 1))) : 0;
+  while (crates.children.length < count) crates.append(document.createElement("b"));
+  while (crates.children.length > count) crates.lastChild.remove();
+  lorry.querySelector(".cargo").textContent = item || "Your goods here";
+  lorry.querySelector(".sign").textContent = city ? `To ${city}` : "";
 }
 
 function summarise() {
   const item = fields.item.value.trim();
   const city = fields.city.value.trim();
+  load(item, city);
   form.querySelector(".summary").textContent = item && city ? `${fields.quantity.value} × ${item}, to ${city}` : "";
   for (const tile of form.querySelectorAll("[data-fill]")) tile.setAttribute("aria-pressed", String(fields[tile.dataset.fill].value === tile.dataset.value));
 }
@@ -36,7 +47,6 @@ for (const tile of form.querySelectorAll("[data-fill]")) {
   tile.addEventListener("click", () => {
     fields[tile.dataset.fill].value = tile.dataset.value;
     summarise();
-    if (tile.dataset.fill === "item") show(1);
   });
 }
 for (const button of form.querySelectorAll("[data-go]")) button.addEventListener("click", () => go(Number(button.dataset.go)));
