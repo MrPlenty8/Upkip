@@ -25,11 +25,13 @@ h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; line-height: 1.1; text
 .top nav { display: flex; align-items: center; gap: 12px; }
 .navlink { padding: 10px 18px; border-radius: 40px; background: #fff; color: var(--warm); font-weight: 700; }
 
-.hero { position: relative; height: clamp(600px, 100svh, 880px); overflow: hidden; background: #2b251e; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #140b06e6, #140b06b3 34%, #0000 56%); pointer-events: none; }
+/* One clear, sunlit area for the words, in the colour of the road; the next section shows just below. */
+.hero { position: relative; height: clamp(600px, 94svh, 860px); overflow: hidden; background: #7a634d; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(95deg, #7a634d 14%, #7a634dd9 34%, #7a634d00 54%); pointer-events: none; }
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; transform-origin: 52% 70%; }
 .hero .backdrop { left: 13%; right: auto; mask-image: linear-gradient(90deg, #0000, #000 20%); }
-.hero-words { position: absolute; z-index: 2; left: clamp(18px, 4vw, 70px); top: 52%; translate: 0 -50%; width: min(46vw, 760px); text-align: center; color: #fff; text-shadow: 0 2px 16px #000a; }
+.hero-words { position: absolute; z-index: 2; left: clamp(18px, 7vw, 120px); top: 54%; translate: 0 -50%; width: min(40vw, 640px); color: #fff; text-shadow: 0 1px 14px #3a281a99; }
+.hero-words p { margin-top: 18px; font-size: clamp(19px, 1.9vw, 28px); line-height: 1.3; }
 h1 { font-size: clamp(42px, 6.2vw, 96px); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
 .hero-words .button { margin-top: 30px; padding: 18px 46px; font-size: 22px; text-shadow: none; box-shadow: 0 8px 24px #0006; }
 
@@ -121,8 +123,10 @@ footer a:hover { text-decoration: underline; }
   .backdrop { top: auto; bottom: 0; height: 520px; mask-image: linear-gradient(#0000, #000 22%); }
   .hero::after { display: none; }
   .hero .backdrop { left: 0; width: 115%; max-width: none; mask-image: linear-gradient(#0000, #000 22%); }
-  .hero-words { top: 118px; translate: none; left: 0; right: 0; width: auto; }
-  h1 { font-size: clamp(36px, 7vw, 68px); }
+  .hero-words { top: 104px; translate: none; left: 0; right: 0; width: auto; padding-inline: 18px; text-align: center; text-wrap: balance; }
+  .hero-words p { margin-top: 10px; }
+  .hero-words .button { margin-top: 18px; padding: 14px 38px; font-size: 19px; }
+  h1 { font-size: clamp(34px, 6vw, 62px); }
 }
 @media (max-width: 860px) {
   .explorer { grid-template-columns: minmax(0, 1fr); }
@@ -134,7 +138,7 @@ footer a:hover { text-decoration: underline; }
   .brand .logo { width: 92px; }
   .hero { height: 720px; }
   .backdrop { top: auto; height: 460px; object-position: 36% 100%; mask-image: linear-gradient(#0000, #000 28%); }
-  .hero-words { top: 104px; }
+  .hero-words { top: 88px; }
   .tiles { grid-template-columns: repeat(3, 1fr); }
   .tiles.three { gap: 6px; }
   .tile { font-size: 13px; }
