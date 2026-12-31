@@ -41,10 +41,10 @@ export function RfqForm({ isPublic, start = {}, onDone }: { isPublic: boolean; s
   };
 
   return (
-    <form className="form" style={{ gap: "2.5rem", maxWidth: "none" }} onSubmit={submit}>
+    <form className="form request-form" onSubmit={submit}>
       <FormError error={error} />
       <fieldset>
-        <legend>What you need</legend>
+        <legend>What do you need shipped?</legend>
         {items.map((i, n) => (
           <div className="line-item" key={i} role="group" aria-label={`Item ${n + 1}`}>
             <div className="row">
@@ -60,7 +60,7 @@ export function RfqForm({ isPublic, start = {}, onDone }: { isPublic: boolean; s
         <Field def={{ name: "files", label: "Drawings, photos or lists", type: "files", hint: "Up to 5 files of 10 MB each: PDF, PNG, JPG, XLSX, DOCX, CSV or TXT." }} error={e.files} />
       </fieldset>
       <fieldset>
-        <legend>Where and when</legend>
+        <legend>Where to?</legend>
         <div className="pair">
           <Field def={{ name: "destination_city", label: "City", required: true, value: start.city }} error={e.destination_city} />
           <Field def={{ name: "destination_country", label: "Country", required: true, autoComplete: "country-name" }} error={e.destination_country} />
@@ -74,7 +74,7 @@ export function RfqForm({ isPublic, start = {}, onDone }: { isPublic: boolean; s
       </fieldset>
       {isPublic && (
         <fieldset>
-          <legend>How to reach you</legend>
+          <legend>How do we reach you?</legend>
           <div className="pair">
             <Field def={{ name: "company_name", label: "Company", required: true, autoComplete: "organization" }} error={e.company_name} />
             <Field def={{ name: "contact_name", label: "Your name", required: true, autoComplete: "name" }} error={e.contact_name} />

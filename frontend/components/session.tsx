@@ -57,7 +57,7 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
                 </nav>
                 <div className="account">
                   <p>{me.name}<br /><span>{me.organization.name}</span></p>
-                  <button className="quiet" onClick={async () => { await post("/auth/logout").catch(() => {}); window.location.assign("/login"); }}>Sign out</button>
+                  <button className="quiet" onClick={async () => { await post("/auth/logout").catch(() => {}); window.location.assign("/login"); }}>Log out</button>
                 </div>
               </div>
               <main id="main" tabIndex={-1}>

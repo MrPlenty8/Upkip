@@ -9,7 +9,7 @@ import { ActionForm, Facts, PageHead, Reveal, Section, Status, Table } from "./u
 export function PriceTable({ lines, freight, total, currency, note }: { lines: PricedLine[]; freight: string; total: string; currency: string; note: string }) {
   return (
     <>
-      <Table caption="Prices" head={["Item", "Quantity", "Unit price", "Total"]} empty=""
+      <Table caption="Quoted items" head={["Item", "Quantity", "Unit price", "Total"]} empty=""
         rows={lines.map((l) => [l.description, `${quantity(l.quantity)} ${l.unit}`, money(l.unit_price, currency), money(l.line_total, currency)])} />
       <dl className="totals">
         <div><dt>Freight</dt><dd>{money(freight, currency)}</dd></div>

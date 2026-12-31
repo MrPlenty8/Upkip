@@ -16,15 +16,15 @@ export default function PracticePayment() {
       <div className="page-head"><h1>Practice payment</h1></div>
       <p className="notice warn">This is a test page. No money moves and no card details are needed.</p>
       <Loaded state={state}>
-        {(p) => p.paid ? <p role="status">Invoice {p.reference} is paid.</p> : (
-          <>
+        {(p) => p.paid ? <p className="card" role="status">Invoice {p.reference} is paid.</p> : (
+          <div className="card">
             <p>Invoice {p.reference}: <strong>{money(p.amount, p.currency)}</strong></p>
             <ActionButton action={async () => {
               await post(`/public/practice-payments/${id}`);
               await new Promise((r) => setTimeout(r, 2500));
               await state.reload();
             }}>Simulate payment</ActionButton>
-          </>
+          </div>
         )}
       </Loaded>
     </PublicPage>

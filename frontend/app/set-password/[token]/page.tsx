@@ -13,7 +13,7 @@ export default function SetPassword() {
   return (
     <PublicPage>
       <div className="page-head"><h1>{done ? "Password set" : "Set your password"}</h1></div>
-      {done ? <p role="status">You can now <Link href="/login">sign in</Link>.</p> : (
+      {done ? <p className="card" role="status">You can now <Link href="/login">log in</Link>.</p> : (
         <ActionForm submit="Set password"
           fields={[{ name: "password", label: "New password", type: "password", required: true, autoComplete: "new-password", hint: "At least 12 characters. A short sentence works well." }]}
           onSubmit={async (v) => { await post("/auth/password/set", { token, password: v.password }); setDone(true); }} />

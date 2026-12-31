@@ -9,9 +9,9 @@ import { safeNext } from "@/lib/format";
 export default function Login() {
   return (
     <PublicPage>
-      <div className="page-head"><h1>Sign in</h1></div>
+      <div className="page-head"><h1>Log in</h1></div>
       <ActionForm
-        submit="Sign in" done="Signed in"
+        submit="Log in" done="Logged in"
         fields={[
           { name: "email", label: "Email", type: "email", required: true, autoComplete: "username" },
           { name: "password", label: "Password", type: "password", required: true, autoComplete: "current-password" },
@@ -22,8 +22,8 @@ export default function Login() {
           window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next"), home));
         }}
       />
-      <p style={{ marginTop: "1.5rem" }}><Link href="/forgot-password">Reset your password</Link></p>
-      <p className="muted">Accounts are by invitation. New here? <Link href="/request">Request a quote</Link> first.</p>
+      <p className="aside"><Link href="/forgot-password">Reset your password</Link></p>
+      <p className="aside">Accounts are by invitation. New here? <Link href="/request">Request a quote</Link> first.</p>
     </PublicPage>
   );
 }

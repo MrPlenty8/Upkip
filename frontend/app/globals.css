@@ -59,6 +59,7 @@ label .muted { font-weight: 400; }
 .field-error { color: var(--rust); font-weight: 600; }
 .pair { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 1rem; min-width: 0; }
+.request-form { gap: 2.5rem; max-width: none; }
 legend { font-size: 1.2rem; font-weight: 650; padding: 0; margin-bottom: 0.75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .done { color: var(--malachite); font-weight: 600; }
@@ -183,6 +184,68 @@ td input { min-width: 6rem; }
 .stages span { display: block; }
 .stages strong { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stages .overdue { font-size: 0.85rem; }
+
+/* Pages seen before logging in: the landing page's sand, white cards, pills and photo road. */
+.button.light { background: #fff; border-color: #fff; color: #5e2413; border-radius: 40px; box-shadow: inset 0 0 0 2px #c9cde0; }
+.button.light:hover { background: #fbf3df; }
+.public {
+  --ink: #4a281c; --muted: #76503f; --line: #eadfc2; --mist: #fbf3df; --card: 0 14px 40px #6b4a0d1c;
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; position: relative; background: #fbf3df; color: var(--ink); font-size: 17px;
+}
+.public .public-head { position: absolute; z-index: 1; inset: 0 0 auto; max-width: none; padding: 16px clamp(14px, 4vw, 48px); }
+.public .public-head img { width: 138px; }
+.public main { flex: 1; width: 100%; max-width: 760px; padding: 0 18px 70px; }
+.public main > :first-child:not(.page-head) { margin-top: 130px; }
+.public .page-head { position: relative; isolation: isolate; margin-bottom: 44px; padding: 124px 0 44px; color: #fff; text-align: center; }
+.public .page-head::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw);
+  background: linear-gradient(#160c06b8, #160c0685), url(/road.jpg) center 62% / cover #4d3a2c;
+}
+.public .page-head p { margin: 14px auto 0; color: #fff; font-size: clamp(17px, 1.7vw, 21px); }
+.public .page-title { justify-content: center; }
+.public h1 { font-size: clamp(36px, 5vw, 62px); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
+.public h1:focus { outline: none; }
+.public h2 { font-size: 26px; font-weight: 700; }
+.public button, .public .button { border-radius: 40px; padding: 12px 24px; }
+.public input:not([type="checkbox"]), .public select { min-height: 50px; padding: 8px 18px; border-color: #8b90a3; border-radius: 30px; }
+.public input[type="file"] { padding: 10px 12px; }
+.public ::file-selector-button { margin-right: 12px; padding: 4px 14px; border: 0; border-radius: 20px; background: #fdeced; color: var(--brand-deep); font: inherit; font-weight: 600; cursor: pointer; }
+.public textarea { padding: 12px 18px; border-color: #8b90a3; border-radius: 24px; }
+.public [aria-invalid="true"] { border-color: var(--rust); }
+.public fieldset, .public .card, .public .section, .public .facts, .public main > .form {
+  padding: 28px clamp(16px, 4vw, 40px) 32px; border-radius: 26px; background: #fff; box-shadow: var(--card);
+}
+.public .facts, .public .section { margin-bottom: 24px; }
+.public main > .form { max-width: 480px; margin: 0 auto; }
+.public .card { max-width: none; text-align: center; }
+.public .request-form { gap: 24px; }
+.public legend { float: left; width: 100%; margin: 0 0 6px; font-size: 26px; font-weight: 700; text-align: center; }
+.public .line-item { border-top: 0; padding-top: 0; }
+.public .line-item + .line-item { border-top: 2px solid var(--line); padding-top: 24px; }
+.public .actions { justify-content: center; }
+.public .done:empty { margin-left: -0.75rem; }
+.public fieldset .form, .public .section .form { max-width: none; }
+.public .request-form > .actions button { padding: 16px 40px; font-size: 19px; }
+.public .aside { max-width: none; margin: 20px 0 0; text-align: center; }
+.public > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: #4d4a48; color: #fff; font-weight: 700; }
+.public > footer img { display: block; width: 116px; height: auto; }
+.public > footer nav { display: flex; gap: 24px; }
+.public > footer a { color: inherit; text-decoration: none; }
+.public > footer a:hover { text-decoration: underline; }
+.public > footer p { margin: 0; }
+.public > footer :focus-visible { outline-color: #ffd23f; }
+.rig { position: relative; display: flex; align-items: flex-end; gap: 6px; max-width: 520px; margin: 0 auto 22px; padding-bottom: 18px; }
+.trailer { flex: 1; min-width: 0; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 10px 12px 20px; border-radius: 10px 6px 4px 4px; background: var(--brand); color: #fff; }
+.cargo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; font-size: 20px; }
+.crates { display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; gap: 4px; min-height: 58px; }
+.crates b { width: 26px; height: 26px; border-radius: 4px; background: linear-gradient(90deg, #f0a84c 36%, #ffd23f 36% 64%, #f0a84c 64%); }
+.cab { flex: none; width: 74px; height: 82px; border-radius: 8px 30px 6px 4px; background: var(--brand); }
+.cab::before { content: ""; position: absolute; right: 8px; bottom: 62px; width: 40px; height: 30px; border-radius: 4px 18px 3px 3px; background: #cfe6ee; }
+.rig i { position: absolute; bottom: 2px; width: 30px; height: 30px; border: 7px solid var(--ink); border-radius: 50%; background: #c9cde0; }
+.rig i:nth-of-type(1) { left: 22px; }
+.rig i:nth-of-type(2) { left: 58px; }
+.rig i:nth-of-type(3) { right: 16px; }
+.sign { position: absolute; right: 0; top: -6px; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 12px; border-radius: 20px; background: var(--navy); color: #fff; font-weight: 600; font-size: 14px; }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
