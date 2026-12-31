@@ -12,18 +12,12 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 ## Animation
 
-`motion.css` and `animate.js` add the movement. Visitors can switch it off with the button in the corner, and it starts off for anyone whose device asks for reduced motion.
+`motion.css` and `animate.js` add the movement. It stays off for anyone whose device asks for reduced motion.
 
-## Design and image credits
+## Artwork and credits
 
-Layout, truck illustration and icons: the Figma Community file
-["Free Logistic Landing Page UI – Website Design Template"](https://www.figma.com/community/file/1593925349548064189),
-adapted for Upkip. Figma publishes free community files under CC BY 4.0, which asks for this credit.
+The logo (`assets/logo.svg`) and all the cartoon artwork in `index.html` were drawn for Upkip. The people and vehicles are not real.
 
-Photos, from Pexels under the [Pexels licence](https://www.pexels.com/license/) (free for commercial use):
-
-- `assets/hero.jpg`: [warehouse worker](https://www.pexels.com/photo/8069548/), uploaded by Lagos Food Bank Initiative.
-- `assets/truck-highway.jpg`: [container truck on a South African highway](https://www.pexels.com/photo/14005602/).
-
-The people shown are not Upkip staff, so don't caption them as such or present them as endorsing Upkip.
-The hero cartons carry another company's brand, and the truck carries a haulier's name. Replace these with photos of your own team when you have them.
+The page layout follows the Figma Community file
+["Free Logistic Landing Page UI – Website Design Template"](https://www.figma.com/community/file/1593925349548064189).
+Figma publishes free community files under CC BY 4.0, which asks for this credit.
