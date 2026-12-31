@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Nunito } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font", display: "swap" });
+const nunito = Nunito({ subsets: ["latin"], variable: "--font", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Upkip: sourcing and delivery for businesses", template: "%s | Upkip" },
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" className={archivo.variable}><body>{children}</body></html>;
+  return <html lang="en" className={nunito.variable}><body>{children}</body></html>;
 }

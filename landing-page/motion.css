@@ -1,90 +1,51 @@
 /* Everything that moves. All of it sits under .motion, which is left off for reduced-motion devices. */
-.parcel { display: none; }
-.hero-chip { display: none; }
-main { overflow-x: clip; }
-.wheel, .eyes, .sun, .cloud, .courier, .stack, .topbox, .van, .rig, .puffs circle, .pin, .speed { transform-box: fill-box; transform-origin: center; }
-
-.motion .hero h1 span, .motion .hero-copy p, .motion .actions { animation: rise .7s cubic-bezier(.3, 1.7, .5, 1) backwards; }
-.motion .hero h1 span:nth-child(2) { animation-delay: .18s; }
-.motion .hero-copy p { animation-delay: .34s; }
-.motion .actions { animation-delay: .48s; }
-
-.motion .wheel { animation: spin 1.4s linear infinite; }
+.runner { display: none; }
+.wheel, .eyes, .sun, .cloud, .courier, .stack, .rig, .hook { transform-box: fill-box; transform-origin: center; }
+.motion .wheel { animation: spin 1.3s linear infinite; }
+.motion .rig { animation: jiggle .4s ease-in-out infinite alternate; }
 .motion .eyes { animation: blink 4s infinite; }
 .motion .sun { animation: pulse 3s ease-in-out infinite; }
-.motion .cloud { animation: float 7s ease-in-out infinite alternate; }
-.motion .cloud.slow { animation-duration: 11s; animation-direction: alternate-reverse; }
-.motion .hero .van { animation: jiggle .45s ease-in-out infinite alternate; }
+.motion .cloud { animation: float 8s ease-in-out infinite alternate; }
+.motion .cloud.slow { animation-duration: 12s; animation-direction: alternate-reverse; }
 .motion .courier { animation: bob 2.4s ease-in-out infinite; }
 .motion .stack { animation: heave 2.4s ease-in-out infinite; }
-.motion .topbox { animation: toss 2.4s ease-in-out infinite; }
-.motion .dashes { animation: road .8s linear infinite; }
-.motion .rig { animation: jiggle .4s ease-in-out infinite alternate; }
-.motion .puffs circle { animation: puff 1.2s ease-out infinite; }
-.motion .puffs circle:nth-child(2) { animation-delay: .2s; }
-.motion .puffs circle:nth-child(3) { animation-delay: .4s; }
-.motion .pin { animation: hopper 1.6s ease-in-out infinite; }
-.motion .brand:hover .mark { animation: dash .6s ease-in-out; }
-
-.motion .hero-chip { display: block; position: absolute; left: 4%; top: 22%; padding: 10px 18px; border: var(--line); border-radius: 18px; background: #fff; box-shadow: 0 6px 0 var(--ink); animation: pop .7s .9s cubic-bezier(.3, 1.6, .5, 1) backwards, bob 3.6s 1.6s ease-in-out infinite; }
-.hero-chip small { display: block; font-size: 12px; font-weight: 700; }
-.chip-states { display: grid; min-width: 132px; font: 700 18px Fredoka, sans-serif; color: var(--blue); }
-.chip-states span { grid-area: 1 / 1; opacity: 0; animation: cycle 8s infinite; }
-.chip-states span:nth-child(2) { animation-delay: 2s; }
-.chip-states span:nth-child(3) { animation-delay: 4s; }
-.chip-states span:nth-child(4) { animation-delay: 6s; }
-
+.motion .hook { transform-origin: top center; animation: swing 2.8s ease-in-out infinite alternate; }
+.motion .dashes { animation: road .7s linear infinite; }
+.motion .waves { animation: float 3s ease-in-out infinite alternate; }
+.motion h1 { animation: rise .7s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .motion [data-reveal]:not(.in) { opacity: 0; }
-.motion [data-reveal].in { animation: rise .75s calc(var(--i, 0) * .16s) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.motion [data-reveal].in { animation: rise .7s calc(var(--i, 0) * .14s) cubic-bezier(.3, 1.5, .5, 1) backwards; }
 
-.cards li, .button { transition: translate .2s cubic-bezier(.3, 2, .5, 1), rotate .2s, scale .2s, box-shadow .2s; }
-.motion .cards li:hover { translate: 0 -12px; rotate: -2deg; box-shadow: 0 20px 0 var(--ink); }
-.motion .cards li:nth-child(even):hover { rotate: 2deg; }
-.motion .cards li:hover .icon { animation: wiggle .6s ease-in-out; }
-.motion .button:hover { scale: 1.06; rotate: -1.5deg; }
-.button:active { translate: 0 4px; box-shadow: 0 1px 0 var(--ink); }
+.cards > li, .button, .scene { transition: translate .2s cubic-bezier(.3, 2, .5, 1), scale .25s, box-shadow .2s; }
+.motion .cards > li:hover { translate: 0 -8px; box-shadow: 0 18px 30px #000b3822; }
+.motion .button:hover { scale: 1.04; }
+.motion .shot:hover .scene { scale: 1.06; }
 
-/* The big truck drives in from the right. */
-.motion .feature-card[data-reveal]:not(.in) { opacity: 1; }
-.motion .feature-card[data-reveal].in { animation: none; }
-.motion .feature-card:not(.in) .truck-art { opacity: 0; }
-.motion .feature-card.in .truck-art { animation: drive 2.4s cubic-bezier(.2, .7, .25, 1) backwards; }
+.motion .steps { position: relative; padding-top: 46px; }
+.motion .steps::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 20px; border-top: 4px dashed #c3c7d6; }
+.motion .runner { display: block; position: absolute; top: 4px; left: 12.5%; width: 36px; height: 32px; margin-left: -18px; border: 3px solid #161b33; border-radius: 7px; background: linear-gradient(90deg, #f0a84c 36%, var(--sun) 36% 64%, #f0a84c 64%); }
+.motion .steps.in .runner { animation: travel 8s ease-in-out infinite; }
+.motion .steps.in > li > span { animation: hop 8s ease-in-out infinite; }
+.motion .steps.in > li:nth-child(3) > span { animation-delay: 2s; }
+.motion .steps.in > li:nth-child(4) > span { animation-delay: 4s; }
+.motion .steps.in > li:nth-child(5) > span { animation-delay: 6s; }
+.motion .steps[data-reveal].in { animation: none; }
+.motion .steps[data-reveal]:not(.in) { opacity: 1; }
 
-/* A parcel travels the four steps. */
-.motion .steps ol { position: relative; padding-top: 52px; }
-.motion .steps ol::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 24px; border-top: 4px dashed var(--ink); }
-.motion .parcel { display: block; position: absolute; top: 7px; left: 12.5%; width: 38px; height: 34px; margin-left: -19px; border: var(--line); border-radius: 7px; background: linear-gradient(90deg, #e7a85a 36%, var(--sun) 36% 64%, #e7a85a 64%); }
-.motion .steps ol.in .parcel { animation: travel 8s ease-in-out infinite; }
-.motion .steps ol.in li > span { animation: hop 8s ease-in-out infinite; }
-.motion .steps ol.in li:nth-child(3) > span { animation-delay: 2s; }
-.motion .steps ol.in li:nth-child(4) > span { animation-delay: 4s; }
-.motion .steps ol.in li:nth-child(5) > span { animation-delay: 6s; }
-.motion .steps ol[data-reveal].in { animation: none; }
-.motion .steps ol[data-reveal]:not(.in) { opacity: 1; }
-
-@keyframes rise { from { opacity: 0; translate: 0 40px; } }
-@keyframes pop { from { opacity: 0; scale: .3; } }
+@keyframes rise { from { opacity: 0; translate: 0 30px; } }
 @keyframes spin { from { rotate: 360deg; } }
+@keyframes jiggle { to { translate: 0 -3px; } }
 @keyframes blink { 0%, 93%, 100% { scale: 1; } 96% { scale: 1 .1; } }
 @keyframes pulse { 50% { scale: 1.12; } }
-@keyframes float { from { translate: -18px 0; } to { translate: 28px 0; } }
-@keyframes jiggle { to { translate: 0 -3px; } }
-@keyframes bob { 50% { translate: 0 -8px; } }
+@keyframes float { from { translate: -14px 0; } to { translate: 22px 0; } }
+@keyframes bob { 50% { translate: 0 -6px; } }
 @keyframes heave { 50% { translate: 0 -5px; } }
-@keyframes toss { 40% { translate: 0 -30px; rotate: -12deg; } 70% { translate: 0; rotate: 0deg; } }
-@keyframes road { to { stroke-dashoffset: -56; } }
-@keyframes puff { from { opacity: 1; scale: .4; translate: -12px 8px; } to { opacity: 0; scale: 1.3; translate: 22px -14px; } }
-@keyframes hopper { 50% { translate: 0 -10px; } }
-@keyframes dash { 40% { translate: 8px 0; rotate: -8deg; } }
-@keyframes cycle { 0% { opacity: 0; translate: 0 8px; } 4%, 23% { opacity: 1; translate: 0; } 27%, 100% { opacity: 0; translate: 0 -8px; } }
-@keyframes wiggle { 25% { rotate: -14deg; } 55% { rotate: 11deg; } 80% { rotate: -5deg; } }
-@keyframes drive { from { translate: 110% 0; } 85% { translate: -3% 0; } }
+@keyframes swing { from { rotate: 7deg; } to { rotate: -7deg; } }
+@keyframes road { to { stroke-dashoffset: -74; } }
 @keyframes travel { 0%, 10% { left: 12.5%; } 25%, 35% { left: 37.5%; } 50%, 60% { left: 62.5%; } 75%, 92% { left: 87.5%; opacity: 1; } 96% { left: 87.5%; opacity: 0; } 97% { left: 12.5%; opacity: 0; } }
-@keyframes hop { 0%, 14%, 100% { translate: 0; scale: 1; } 4% { translate: 0 -16px; scale: 1.2; } 9% { translate: 0; scale: .92; } }
+@keyframes hop { 0%, 14%, 100% { translate: 0; scale: 1; } 4% { translate: 0 -14px; scale: 1.18; } 9% { translate: 0; scale: .94; } }
 
-@media (max-width: 760px) {
-  .motion .hero-chip { left: 0; top: 18px; }
-  .motion .hero-scene { padding-top: 84px; }
-  .motion .steps ol { padding-top: 0; }
-  .motion .steps ol::before, .motion .parcel { display: none; }
+@media (max-width: 700px) {
+  .motion .steps { padding-top: 0; }
+  .motion .steps::before, .motion .runner { display: none; }
 }

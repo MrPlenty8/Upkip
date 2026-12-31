@@ -1,6 +1,6 @@
 # Upkip landing page
 
-A static page: no build step. Its buttons hand over to the Upkip app.
+A static page: no build step. Its buttons and quote box hand over to the Upkip app.
 
 Preview it from the repository root:
 
@@ -14,10 +14,7 @@ Before publishing, set `APP_URL` in `config.js` (and the matching fallback links
 
 `motion.css` and `animate.js` add the movement. It stays off for anyone whose device asks for reduced motion.
 
-## Artwork and credits
+## Design and artwork
 
-The logo (`assets/logo.svg`) and all the cartoon artwork in `index.html` were drawn for Upkip. The people and vehicles are not real.
-
-The page layout follows the Figma Community file
-["Free Logistic Landing Page UI – Website Design Template"](https://www.figma.com/community/file/1593925349548064189).
-Figma publishes free community files under CC BY 4.0, which asks for this credit.
+The layout and colour mood follow a Cape Town bus tour booking page chosen as a reference.
+The logo and all artwork were drawn for Upkip; no names, logos, photos or text from that site are used.

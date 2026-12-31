@@ -25,6 +25,7 @@ uv run python -m app.worker > "$ROOT/var/e2e/worker.log" 2>&1 & PIDS+=($!)
 cd "$ROOT/frontend"
 npm run build > "$ROOT/var/e2e/build.log" 2>&1 || { tail -40 "$ROOT/var/e2e/build.log"; exit 1; }
 rm -rf .next/standalone/.next/static && cp -R .next/static .next/standalone/.next/static
+rm -rf .next/standalone/public && cp -R public .next/standalone/public
 PORT=3100 HOSTNAME=localhost node .next/standalone/server.js > "$ROOT/var/e2e/web.log" 2>&1 & PIDS+=($!)
 for _ in $(seq 60); do curl -fs http://localhost:3100/api/ready >/dev/null && break; sleep 0.5; done
 curl -fs http://localhost:3100/api/ready >/dev/null || { echo "application did not start"; tail -20 "$ROOT"/var/e2e/*.log; exit 1; }

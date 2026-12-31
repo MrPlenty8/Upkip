@@ -24,6 +24,12 @@ for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "client
     expect(errors).toEqual([]);
   });
 
+test("the logo is served by the built app", async ({ page }) => {
+  await page.goto("/");
+  const logo = page.getByRole("img", { name: "Upkip" });
+  await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
 test("signed-out and wrong-audience visitors are sent away", async ({ browser, page }) => {
   await page.goto("/ops/rfqs");
   await expect(page).toHaveURL(/\/login\?next=%2Fops%2Frfqs/);

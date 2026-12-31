@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
@@ -45,7 +46,7 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
             <a className="skip" href="#main">Skip to content</a>
             <div className={`shell ${audience}`}>
               <div className="side">
-                <Link className="brand" href={root}>Upkip</Link>
+                <Link className="brand" href={root}><Image src="/logo.svg" alt="Upkip" width={112} height={52} unoptimized /></Link>
                 <nav aria-label="Main">
                   <ul>
                     {menu.map(([href, text, , group]) => {
