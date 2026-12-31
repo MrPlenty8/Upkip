@@ -10,7 +10,8 @@ Preview it from the repository root:
 Then open http://localhost:4000. **The form sends to the live dashboard, even from this preview.**
 
 - The address requests go to is the `action` of the form in `index.html`.
-- `config.js` has `CONTACT`, shown if a request cannot be sent, and `APP_URL`. "Log in" and "Track shipment" stay
+- `config.js` has `WHATSAPP`, the number shown large in the footer (hidden while empty) and in the message if a
+  request cannot be sent, and `APP_URL`. "Log in" and "Track shipment" stay
   hidden until `APP_URL` is set, because they need the Upkip app online.
 
 ## Address suggestions
@@ -34,6 +35,12 @@ the suggestions is required by Google.
   and a phone number or email. A failed send is tried three times, then keeps the answers and says so. Repeats are stored once.
 - **Ride along**: tapping a stop drives the truck there on the map and changes the photo.
 - Without JavaScript the builder is one ordinary form that still sends. Devices that ask for reduced motion get no movement.
+
+## Suggested goods
+
+The ten suggestions follow DR Congo's largest import groups in 2025 (UN Comtrade figures, read on
+[Trading Economics](https://tradingeconomics.com/congo/imports-by-category) in December 2026). Fuel, sulphur and other
+chemicals rank high too, but are left out because they need special permits and vehicles. Cement was left out on request.
 
 ## Before publishing
 

@@ -131,7 +131,13 @@ html:not(.js-on) .js { display: none; }
 .journey strong { margin-top: 10px; font-size: 21px; font-weight: 700; }
 .journey li span { font-size: 15px; color: var(--soft); }
 
-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: #4d4a48; color: #fff; font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 5vw, 70px); background: linear-gradient(#2b2a29b8, #2b2a2959), #6b6866; color: #fff; font-weight: 700; }
+.whatsapp { display: flex; align-items: center; justify-content: center; gap: 22px; flex: 0 0 100%; padding: 26px 0 40px; border-bottom: 1px solid #ffffff4d; }
+.whatsapp[hidden] { display: none; }
+.whatsapp svg { flex: none; width: clamp(58px, 8vw, 96px); fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.whatsapp .call { fill: #fff; stroke: none; }
+.ask { display: block; text-wrap: balance; font-size: clamp(18px, 2.2vw, 26px); font-weight: 600; line-height: 1.25; }
+.number { display: block; font-size: clamp(27px, 6vw, 68px); line-height: 1.15; white-space: nowrap; }
 footer .logo { width: 116px; height: auto; }
 footer nav { display: flex; gap: 24px; }
 footer a:hover { text-decoration: underline; }
@@ -150,6 +156,7 @@ footer a:hover { text-decoration: underline; }
   .journey ol { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
+  .whatsapp { flex-direction: column; gap: 12px; padding-top: 10px; text-align: center; }
   .hero .backdrop { left: 0; width: 100%; object-position: 36% 100%; }
   .navlink, .top .button:not(.light) { display: none; }
   .brand .logo { width: 92px; }
