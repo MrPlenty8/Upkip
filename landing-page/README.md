@@ -34,7 +34,7 @@ visitors get the new file at once.
 
 ## How it behaves
 
-- **Build your order**: what needs shipping (anything), how many, where, with a small truck that loads as you go. It ends by asking for a name
+- **Build your order**: a list of anything to ship with optional information, how many, where, with a small truck that loads as you go. It ends by asking for a name
   and a phone number or email. A failed send is tried three times, then keeps the answers and says so. Repeats are stored once.
 - **Ride along**: tapping a stop drives the truck there on the map and changes the photo.
 - Without JavaScript the builder is one ordinary form that still sends. Devices that ask for reduced motion get no movement.

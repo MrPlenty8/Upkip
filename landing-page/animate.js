@@ -30,25 +30,41 @@ function load(item, city) {
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// What to ship: one thing on each line.
+const goods = () => fields.item.value.split("\n").map((line) => line.trim()).filter(Boolean);
+
 function summarise() {
-  const item = fields.item.value.trim();
+  const list = goods();
+  const item = list.join(", ");
   const city = fields.city.value.trim();
-  load(item, city);
-  form.querySelector(".summary").textContent = item && city ? `${fields.quantity.value} × ${item}, to ${city}` : "";
-  for (const tile of form.querySelectorAll("[data-fill]")) tile.setAttribute("aria-pressed", String(fields[tile.dataset.fill].value === tile.dataset.value));
+  load(list.length > 1 ? `${list[0]} +${list.length - 1} more` : item, city);
+  form.querySelector(".many").textContent = list.length > 1 ? "How many in total?" : "How many?";
+  form.querySelector(".summary").textContent = item && city ? `${list.length > 1 ? `${item} (${fields.quantity.value} in total)` : `${fields.quantity.value} × ${item}`}, to ${city}` : "";
+  for (const tile of form.querySelectorAll("[data-fill]")) tile.setAttribute("aria-pressed", String(tile.dataset.fill === "item" ? list.includes(tile.dataset.value) : city === tile.dataset.value));
 }
 
 // Moving forward needs a valid answer to the question on screen.
 function go(index) {
   const current = panels.findIndex((panel) => !panel.hidden);
   closePlaces();
-  if (index > current && ![...panels[current].querySelectorAll("input")].every((input) => input.reportValidity())) return;
+  if (current === 0) {
+    const list = goods();
+    fields.item.value = list.join("\n");
+    if (Number(fields.quantity.value) < list.length) fields.quantity.value = list.length; // At least one of each.
+  }
+  if (index > current && ![...panels[current].querySelectorAll("input, textarea")].every((input) => input.reportValidity())) return;
   show(index);
 }
 
 for (const tile of form.querySelectorAll("[data-fill]")) {
   tile.addEventListener("click", () => {
-    fields[tile.dataset.fill].value = tile.dataset.value;
+    const { fill, value } = tile.dataset;
+    if (fill === "item") {
+      // Adds a line, or takes it away again.
+      const list = goods();
+      const next = (list.includes(value) ? list.filter((line) => line !== value) : [...list, value]).join("\n");
+      if (next.length <= fields.item.maxLength) fields.item.value = next;
+    } else fields[fill].value = value;
     closePlaces();
     summarise();
   });
@@ -189,6 +205,7 @@ form.addEventListener("input", () => { problem.textContent = ""; });
 async function send() {
   const body = new URLSearchParams(new FormData(form));
   body.set("id", id);
+  body.set("item", goods().join(", "));
   for (const wait of [1500, 4000, 0]) {
     try {
       const reply = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });

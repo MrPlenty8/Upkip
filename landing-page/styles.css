@@ -54,6 +54,9 @@ legend:focus { outline: none; }
 label { display: block; margin: 22px 0 8px; font-weight: 600; }
 .line { display: flex; gap: 10px; }
 input { width: 100%; min-width: 0; min-height: 50px; padding: 8px 18px; border: 1px solid #8b90a3; border-radius: 30px; font: inherit; }
+textarea { display: block; width: 100%; padding: 12px 18px; border: 1px solid #8b90a3; border-radius: 20px; background: #fff; color: inherit; font: inherit; resize: vertical; }
+.list { line-height: 38px; padding-block: 6px; background: repeating-linear-gradient(#0000 0 37px, #eadfc2 37px 38px) 0 6px / 100% 100% local, #fff; }
+textarea::placeholder { color: #6d6f7c; }
 .stepper { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .stepper input { width: 150px; font-size: 34px; font-weight: 700; text-align: center; }
 .stepper button { flex: none; width: 58px; height: 58px; border: 2px solid var(--red); border-radius: 50%; background: #fff; color: var(--red); font: 600 28px/1 "Stack Sans Text", sans-serif; cursor: pointer; }
