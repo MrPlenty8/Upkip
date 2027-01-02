@@ -16,7 +16,7 @@ from app.models.rfq import Document, Rfq
 from app.ratelimit import hit
 from app.routers.admin import customer_org
 from app.routers.auth import client_ip
-from app.schemas import Input, Text
+from app.schemas import Email, Input, NameStr, Phone, Text
 from app.services import accounts, documents, rfqs
 from app.services.assignment import is_staff_user
 
@@ -157,6 +157,21 @@ class RfqChange(Input):
     priority: Literal["low", "normal", "high", "urgent"] | None = None
 
 
+class ContactChange(Input):
+    contact_name: NameStr
+    contact_email: Email | Literal[""] = ""
+    contact_phone: Phone | None = None
+    whatsapp_ok: bool = False  # the customer told a person that WhatsApp is fine
+
+
+@router.put("/ops/rfqs/{rfq_id}/contact")
+def change_contact(rfq_id: uuid.UUID, data: ContactChange, db: Db, me: Principal = staff("rfq.manage")):
+    r = get_or_404(db, Rfq, rfq_id, "Request", lock=True)
+    rfqs.change_contact(db, me, r, name=data.contact_name, email=data.contact_email, phone=data.contact_phone,
+                        whatsapp_ok=data.whatsapp_ok)
+    return staff_detail(db, r)
+
+
 @router.patch("/ops/rfqs/{rfq_id}")
 def change_rfq(rfq_id: uuid.UUID, data: RfqChange, db: Db, me: Principal = staff("rfq.manage")):
     r = get_or_404(db, Rfq, rfq_id, "Request", lock=True)
@@ -187,6 +202,8 @@ def link_customer(rfq_id: uuid.UUID, data: LinkCustomer, db: Db, me: Principal =
         org = Organization(kind="customer", name=r.company_name, country=r.destination_country, currency=r.currency)
         db.add(org)
         audit.record(db, me, "customer.created", org, org_id=org.id, name=org.name)
+    if data.invite_contact and not r.contact_email:
+        raise Invalid("This person gave no email address, so there is nobody to invite.", fields={"invite": "No email."})
     rfqs.link_org(db, me, r, org)
     if data.invite_contact:
         existing = db.scalar(

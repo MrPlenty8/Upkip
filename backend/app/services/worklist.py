@@ -1,11 +1,11 @@
 """What one staff member should do next, across every area they can act in. No prices, costs or suppliers."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.clock import now
 from app.context import Principal
-from app.models.core import Job
+from app.models.core import Job, OutboundMessage
 from app.models.fulfillment import ExceptionCase, InventoryItem, Order, PurchaseOrder, Task
 from app.models.quoting import Quote, QuoteVersion
 from app.models.rfq import Rfq
@@ -87,6 +87,9 @@ def worklist(db: Session, me: Principal) -> list[dict]:
         add("Support", c.next_action, c.ref, "/ops/exceptions", due=c.due_at, owner=c.owner.name if c.owner else None)
 
     if me.can("message.manage"):
+        ready = db.scalar(select(func.count()).select_from(OutboundMessage).where(OutboundMessage.status == "ready"))
+        if ready:
+            add("Support", "Send the ready messages", f"{ready} waiting", "/ops/outbox")
         for m in db.scalars(select(InboundMessage).where(InboundMessage.status == "unassigned")):
             add("Support", "Match an incoming message", m.from_address, "/ops/inbox")
 

@@ -28,7 +28,7 @@ Each request is one transaction, committed before the response is sent. Audit ro
 
 `app/services/sweeps.py` runs every minute for reminders, expiry, deadlines and overdue work.
 
-`app/services/outreach.py` copies each client request to the separate Outreach dashboard (Upkeep-email-sys) as a signed message. It carries only what the client told us, uses the same queue and retries, and is off until `OUTREACH_INTAKE_URL` and `INTAKE_SECRET` are set. The contract is in [connect-email-system.md](connect-email-system.md).
+`app/services/outreach.py` copies each client request to the separate Outreach dashboard (Upkeep-email-sys) as a signed message. It carries only what the client told us, uses the same queue and retries, and is off until `OUTREACH_INTAKE_URL` and `INTAKE_SECRET` are set. The contract is in [connect-email-system.md](connect-email-system.md). The public website uses the same contract to send enquiries here: `/intake/requests` is forwarded to `routers/connect.py`, which checks the signature and creates the request.
 
 `app/services/automation.py` moves work on through the same queue: it drafts purchase orders when a bought-in quote is accepted, reserves new or freed stock for waiting orders, drafts the invoice on delivery and closes paid orders. Nothing it does sends to a supplier or customer; those stay a person's click.
 

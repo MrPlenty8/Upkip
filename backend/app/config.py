@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     business_end_hour: int = 17
     business_holidays: str = ""  # comma separated ISO dates
 
-    email_provider: str = "fake"  # fake | smtp | disabled
+    # "manual" lists ready-written messages for a person to send from their own email or WhatsApp.
+    email_provider: str = "fake"  # fake | smtp | manual | disabled
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
@@ -47,12 +48,21 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     email_from: str = "Upkip <no-reply@upkip.invalid>"
     sms_provider: str = "fake"  # fake | disabled
-    whatsapp_provider: str = "fake"  # fake | disabled
+    whatsapp_provider: str = "fake"  # fake | cloud | manual | disabled
+    # Meta's WhatsApp Cloud API, used when WHATSAPP_PROVIDER=cloud.
+    whatsapp_phone_id: str = ""
+    whatsapp_token: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_template: str = "upkip_update"
+    whatsapp_template_language: str = "en"
+    whatsapp_graph_url: str = "https://graph.facebook.com/v27.0"
     payment_provider: str = "fake"  # fake | disabled
     webhook_secret: str = "local-webhook-secret"  # noqa: S105 - rejected outside development
 
     # Copies client requests to the Outreach dashboard. Empty means off.
     outreach_intake_url: str = ""
+    # Also checks enquiries arriving from the public website. At least 32 characters.
     intake_secret: str = ""
 
     job_max_attempts: int = 5
@@ -63,15 +73,21 @@ class Settings(BaseSettings):
         return [c.strip() for c in self.supported_currencies.split(",") if c.strip()]
 
     @property
+    def outreach_url(self) -> str:
+        """Address of the Outreach dashboard, for the staff menu."""
+        url = urlsplit(self.outreach_intake_url)
+        return f"{url.scheme}://{url.netloc}" if url.netloc else ""
+
+    @property
     def is_production(self) -> bool:
         return self.app_env == "production"
 
     @model_validator(mode="after")
     def check(self) -> "Settings":
         allowed = {
-            "email_provider": {"fake", "smtp", "disabled"},
+            "email_provider": {"fake", "smtp", "manual", "disabled"},
             "sms_provider": {"fake", "disabled"},
-            "whatsapp_provider": {"fake", "disabled"},
+            "whatsapp_provider": {"fake", "cloud", "manual", "disabled"},
             "payment_provider": {"fake", "disabled"},
         }
         for field, values in allowed.items():
@@ -79,6 +95,10 @@ class Settings(BaseSettings):
                 raise ValueError(f"{field.upper()} must be one of {sorted(values)}; no other adapter exists yet")
         if self.email_provider == "smtp" and not self.smtp_host:
             raise ValueError("SMTP_HOST is required when EMAIL_PROVIDER=smtp")
+        if self.whatsapp_provider == "cloud":
+            needed = ("whatsapp_phone_id", "whatsapp_token", "whatsapp_app_secret", "whatsapp_verify_token")
+            if missing := [n.upper() for n in needed if not getattr(self, n)]:
+                raise ValueError(f"WHATSAPP_PROVIDER=cloud also needs {', '.join(missing)}")
         if self.outreach_intake_url:
             url = urlsplit(self.outreach_intake_url)
             if url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1"):

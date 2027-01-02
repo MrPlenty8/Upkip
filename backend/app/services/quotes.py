@@ -160,7 +160,21 @@ def approval_reasons(version: QuoteVersion) -> list[str]:
     return reasons
 
 
-def submit(db: Session, me: Principal, version: QuoteVersion) -> None:
+def send_now(db: Session, me: Principal, version: QuoteVersion) -> None:
+    """Submit and send in one step. A low margin or a high total still waits for someone to look twice."""
+    submit(db, me, version, alert=False)
+    if version.approval_reasons or not me.can("quote.approve"):
+        _ask_for_approval(db, version)
+    else:
+        approve_and_send(db, me, version, "")
+
+
+def _ask_for_approval(db: Session, version: QuoteVersion) -> None:
+    jobs.alert(db, "quote_approval", f"Approve quote {version.quote.ref} v{version.version}", version, owner_role="admin",
+               dedupe=now().isoformat())
+
+
+def submit(db: Session, me: Principal, version: QuoteVersion, *, alert: bool = True) -> None:
     quote = _lock(db, version)
     if version.status != "draft":
         raise Conflict("Only a draft can be submitted.")
@@ -171,8 +185,8 @@ def submit(db: Session, me: Principal, version: QuoteVersion) -> None:
     version.needs_exception_approval = bool(version.approval_reasons)
     version.status, version.submitted_by_id, version.review_note = "pending_approval", me.user.id, None
     audit.record(db, me, "quote.submitted", version, org_id=quote.org_id, reasons=version.approval_reasons)
-    jobs.alert(db, "quote_approval", f"Approve quote {quote.ref} v{version.version}", version, owner_role="admin",
-               dedupe=now().isoformat())
+    if alert:
+        _ask_for_approval(db, version)
 
 
 def _check_approver(me: Principal, version: QuoteVersion) -> None:
@@ -262,7 +276,8 @@ def accept(db: Session, version: QuoteVersion, data: Decision, *, actor: Princip
     audit.record(db, actor, "quote.accepted", version, org_id=quote.org_id, order=order.ref, via=who["via"], by=who["email"],
                  snapshot=version.snapshot_hash)
     jobs.alert(db, "quote_accepted", f"{quote.ref} accepted; {order.ref} created", order, owner_role="admin")
-    notify(db, "quote_accepted", contact(quote.rfq), version, org_id=quote.org_id, ref=quote.ref, order_ref=order.ref)
+    notify(db, "quote_accepted", contact(quote.rfq), version, org_id=quote.org_id, ref=quote.ref, order_ref=order.ref,
+           path=fulfillment.customer_path(db, order))
     return order
 
 

@@ -4,11 +4,12 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_validator
 from sqlalchemy import or_, select
 
 from app import audit, projections
 from app.clock import now
+from app.config import get_settings
 from app.context import Principal, customer, get_or_404, owned, staff
 from app.db import Db
 from app.errors import Conflict, Forbidden, Invalid
@@ -23,10 +24,10 @@ from app.models.fulfillment import (
     Task,
 )
 from app.models.quoting import Supplier
-from app.models.support import Invoice, ReturnRequest
+from app.models.support import Invoice, ReturnRequest, Ticket
 from app.routers.rfqs import Files
-from app.schemas import Currency, Input, NameStr, OptText, Text
-from app.services import documents, fulfillment, returns
+from app.schemas import Currency, Input, NameStr, OptText, Phone, Text
+from app.services import documents, drivers, fulfillment, returns
 from app.services.assignment import is_staff_user
 from app.services.privacy import check_customer_text
 from app.services.quotes import Amount
@@ -131,9 +132,13 @@ def staff_order(db, o: Order, me: Principal) -> dict:
     pos = db.scalars(select(PurchaseOrder).where(PurchaseOrder.order_id == o.id).order_by(PurchaseOrder.created_at))
     cases = db.scalars(select(ExceptionCase).where(ExceptionCase.order_id == o.id).order_by(ExceptionCase.created_at.desc()))
     invoices = db.scalars(select(Invoice).where(Invoice.order_id == o.id)) if me.can("invoice.view") else []
+    tickets = db.scalars(select(Ticket).where(Ticket.order_id == o.id).order_by(Ticket.created_at))
     packages = [package_out(p) | {"documents": documents.documents_for(db, p)} for p in o.packages]
     return staff_order_row(o) | {
-        "org_id": o.org_id, "rfq_id": o.rfq_id, "delivery_address": o.delivery_address, "po_number": o.po_number,
+        "org_id": o.org_id, "rfq_id": o.rfq_id, "tracking_code": o.tracking_code,
+        "tracking_url": f"{get_settings().public_base_url}/t/{o.tracking_code}",
+        "tickets": [{"id": t.id, "ref": t.ref, "subject": t.subject, "status": t.status, "messages": len(t.messages)}
+                    for t in tickets], "delivery_address": o.delivery_address, "po_number": o.po_number,
         "currency": o.currency if money else None, "total": o.total if money else None,
         "lines": [
             {"id": li.id, "line_no": li.line_no, "description": li.description, "quantity": li.quantity, "unit": li.unit,
@@ -147,7 +152,9 @@ def staff_order(db, o: Order, me: Principal) -> dict:
         "packages": packages,
         "shipments": [
             {"id": s.id, "ref": s.ref, "carrier": s.carrier, "tracking_number": s.tracking_number, "status": s.status,
-             "expected_date": s.expected_date, "delivered_at": s.delivered_at,
+             "expected_date": s.expected_date, "delivered_at": s.delivered_at, "received_by": s.received_by,
+             "driver": {"name": s.driver_name, "phone": s.driver_phone,
+                        "url": drivers.url(db, s) if me.can("shipment.manage") else None} if s.driver_name else None,
              "tracking": [{"status": e.status, "occurred_at": e.occurred_at, "location": e.location,
                            "internal_note": e.internal_note, "source": e.source} for e in s.tracking],
              "documents": documents.documents_for(db, s)}
@@ -451,18 +458,66 @@ def package_photos(package_id: uuid.UUID, files: Files, db: Db, me: Principal = 
     return staff_order(db, o, me)
 
 
-class DispatchIn(Input):
-    package_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
-    carrier: NameStr
+class DriverIn(Input):
+    driver_name: NameStr
+    driver_phone: Phone | None = None
+
+
+class CarriedBy(Input):
+    """Either a courier with its own number, or our own driver who gets a private link."""
+
+    carrier: str = Field("", max_length=200)
     tracking_number: str | None = Field(None, max_length=100)
     expected_date: date | None = None
+    driver_name: str = Field("", max_length=200)
+    driver_phone: Phone | None = None
+
+    @model_validator(mode="after")
+    def someone(self):
+        if not self.carrier and not self.driver_name:
+            raise ValueError("Name the courier, or your own driver.")
+        return self
+
+    def details(self, db) -> tuple:
+        check_customer_text(db, self.carrier)
+        return (self.carrier or "Upkip", self.tracking_number, self.expected_date,
+                (self.driver_name, self.driver_phone) if self.driver_name else None)
+
+
+class DispatchIn(CarriedBy):
+    package_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
 
 
 @router.post("/ops/orders/{order_id}/shipments", status_code=201)
 def dispatch(order_id: uuid.UUID, data: DispatchIn, db: Db, me: Principal = staff("shipment.manage")):
     o = fulfillment.lock_order(db, order_id)
-    check_customer_text(db, data.carrier)
-    fulfillment.dispatch(db, me, o, data.package_ids, data.carrier, data.tracking_number, data.expected_date)
+    fulfillment.dispatch(db, me, o, data.package_ids, *data.details(db))
+    return staff_order(db, o, me)
+
+
+class SendEverything(CarriedBy):
+    weight_kg: Annotated[Decimal, Field(gt=0, le=Decimal("100000"), decimal_places=3)] | None = None
+
+
+@router.post("/ops/orders/{order_id}/send-everything", status_code=201)
+def send_everything(order_id: uuid.UUID, data: SendEverything, db: Db, me: Principal = staff("shipment.manage")):
+    o = fulfillment.lock_order(db, order_id)
+    fulfillment.send_everything(db, me, o, *data.details(db), data.weight_kg)
+    return staff_order(db, o, me)
+
+
+@router.post("/ops/shipments/{shipment_id}/driver")
+def assign_driver(shipment_id: uuid.UUID, data: DriverIn, db: Db, me: Principal = staff("shipment.manage")):
+    """Name or change the driver. The old link stops working at once."""
+    o, s = _shipment(db, shipment_id)
+    drivers.assign(db, me, s, data.driver_name, data.driver_phone)
+    return staff_order(db, o, me)
+
+
+@router.post("/ops/shipments/{shipment_id}/driver/stop")
+def stop_driver(shipment_id: uuid.UUID, db: Db, me: Principal = staff("shipment.manage")):
+    o, s = _shipment(db, shipment_id)
+    drivers.revoke(db, me, s)
     return staff_order(db, o, me)
 
 

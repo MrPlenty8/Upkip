@@ -23,14 +23,19 @@ if [[ -z $routes ]]; then
 fi
 [[ -d $routes ]] || stop "$routes does not exist."
 
-# Building needs room. Running short would slow or stop Outreach.
+# Building needs room. Running short would slow or stop Outreach. An update needs less: the app itself is already counted.
+need=2000 room=6000
+[[ ! -e $UPKIP_ENV ]] || need=1400 room=3000
 free=$(awk '/MemAvailable|SwapFree/{s+=$2} END{print int(s/1024)}' /proc/meminfo)
-(( free >= 2000 )) || stop "only $free MB of memory is free and building needs 2000."
+(( free >= need )) || stop "only $free MB of memory is free and building needs $need."
 disk=$(df -Pm /var/lib/docker 2>/dev/null | awk 'NR==2{print $4}' || true)
-(( ${disk:-9999} >= 6000 )) || stop "only $disk MB of disk is free and 6000 is needed."
+(( ${disk:-9999} >= room )) || stop "only $disk MB of disk is free and $room is needed."
 
 umask 077
 mkdir -p "$home"
+# Wait for an automatic update that may be running.
+exec 9>"$home/lock"
+flock -w 1200 9 || stop "an update is still running. Try again in a few minutes."
 if [[ ! -e $UPKIP_ENV ]]; then
   db=$(openssl rand -hex 24)
   cat >"$UPKIP_ENV.part" <<ENV
@@ -44,22 +49,66 @@ POSTGRES_USER=fulfillment
 POSTGRES_PASSWORD=$db
 DATABASE_URL=postgresql+psycopg://fulfillment:$db@postgres:5432/fulfillment
 
-# Email to customers. Change to smtp and fill these in, then run install again.
-EMAIL_PROVIDER=disabled
+# Email to customers. "manual" lists ready-written messages for a person to send.
+# Change to smtp and fill these in to send automatically, then run install again.
+EMAIL_PROVIDER=manual
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USERNAME=
 SMTP_PASSWORD=
 EMAIL_FROM=Upkip <team@upkip.co.za>
+
+# WhatsApp works the same way. Change to cloud and fill these in from your Meta account (see README.md).
+WHATSAPP_PROVIDER=manual
+WHATSAPP_PHONE_ID=
+WHATSAPP_TOKEN=
+WHATSAPP_APP_SECRET=
+WHATSAPP_VERIFY_TOKEN=$(openssl rand -hex 16)
 # Not written yet.
 SMS_PROVIDER=disabled
-WHATSAPP_PROVIDER=disabled
 PAYMENT_PROVIDER=disabled
 ENV
   mv "$UPKIP_ENV.part" "$UPKIP_ENV"
 fi
 
-"${dc[@]}" build --pull
+# The first version had no way to send messages and switched them off. List them for a person to send instead.
+if ! grep -q '^WHATSAPP_VERIFY_TOKEN=' "$UPKIP_ENV"; then
+  { sed -E 's/^(EMAIL|WHATSAPP)_PROVIDER=disabled$/\1_PROVIDER=manual/' "$UPKIP_ENV"
+    printf 'WHATSAPP_PHONE_ID=\nWHATSAPP_TOKEN=\nWHATSAPP_APP_SECRET=\nWHATSAPP_VERIFY_TOKEN=%s\n' "$(openssl rand -hex 16)"; } >"$UPKIP_ENV.part"
+  mv "$UPKIP_ENV.part" "$UPKIP_ENV"
+fi
+
+# Outreach holds the key it shares with the website. Use the same one here, without showing it.
+outreach=$(for id in $(docker ps -q --filter label=com.docker.compose.service=app); do
+  ! docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$id" | grep -q '^OUTREACH_DB=' || echo "$id"
+done)
+shared=
+if [[ $(grep -c . <<<"$outreach") = 1 ]]; then
+  shared=$(docker exec -i "$outreach" python - 2>/dev/null <<'PY' || true
+import os, sqlite3
+from cryptography.fernet import Fernet
+key = os.getenv("INTAKE_SECRET", "")
+if not key:
+    row = sqlite3.connect(f"file:{os.environ['OUTREACH_DB']}?mode=ro", uri=True).execute("SELECT sealed FROM intake_key WHERE id=1").fetchone()
+    key = Fernet(os.environ["FACTOR_KEY"].encode()).decrypt(row[0]).decode() if row else ""
+print(key)
+PY
+  )
+fi
+if [[ $shared =~ ^[[:graph:]]{32,}$ ]]; then
+  { grep -vE '^(OUTREACH_INTAKE_URL|INTAKE_SECRET)=' "$UPKIP_ENV"
+    printf 'OUTREACH_INTAKE_URL=%s\nINTAKE_SECRET=%s\n' "${UPKIP_OUTREACH_URL:-https://outreach.2-25-240-90.sslip.io/intake/requests}" "$shared"; } >"$UPKIP_ENV.part"
+  mv "$UPKIP_ENV.part" "$UPKIP_ENV"
+  connected=yes
+elif grep -q '^INTAKE_SECRET=.' "$UPKIP_ENV"; then
+  connected=yes
+fi
+unset shared
+
+chmod 600 "$UPKIP_ENV"
+
+revision=$(git -C "$here" rev-parse HEAD 2>/dev/null || echo development)
+UPKIP_REVISION=$revision "${dc[@]}" build --pull
 [[ -z $("${dc[@]}" ps -q postgres) ]] || "$here/backup"
 "${dc[@]}" up -d --wait --wait-timeout 240
 
@@ -95,7 +144,31 @@ http:
 ROUTE
 mv "$routes/upkip-orders.yml.part" "$routes/upkip-orders.yml"
 
+echo "$revision" >"$home/live"
 if [[ -z ${UPKIP_HOME:-} ]]; then
+  # From now on, tested changes on GitHub arrive by themselves, like they do for Outreach.
+  install -m 700 "$here/pull-release" /usr/local/sbin/upkip-pull
+  cat >/etc/systemd/system/upkip-release.service <<UNIT
+[Unit]
+Description=Update the Upkip order app from GitHub once its checks pass
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/upkip-pull $here
+TimeoutStartSec=30min
+UNIT
+  cat >/etc/systemd/system/upkip-release.timer <<'UNIT'
+[Unit]
+Description=Check for new Upkip order app releases
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=3min
+AccuracySec=10s
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now upkip-release.timer
   cat >/etc/cron.d/upkip-orders-backup <<CRON
 17 1 * * * root $here/backup >>/var/log/upkip-orders-backup.log 2>&1
 CRON
@@ -103,6 +176,11 @@ fi
 
 echo
 echo "The order app is running at https://$host (the certificate can take a minute the first time)."
+if [[ -n ${connected:-} ]]; then
+  echo "Website enquiries are accepted at https://$host/intake/requests"
+else
+  echo "Website enquiries are not connected: create the Upkip key in Outreach under Connections, then run this again."
+fi
 if [[ -n ${password:-} ]]; then
   echo "Email:    $email"
   echo "Password: $password"

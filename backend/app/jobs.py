@@ -50,16 +50,15 @@ def enqueue(
 ) -> bool:
     """Queue in the caller's transaction. Returns False when dedupe_key already exists."""
     t = now()
-    result = db.execute(
+    return db.scalar(
         insert(Job)
         .values(
             id=uuid.uuid4(), kind=kind, payload=payload, status="queued", attempts=0,
             max_attempts=get_settings().job_max_attempts, run_at=run_at or t, dedupe_key=dedupe_key,
             owner_role=owner_role, created_at=t, updated_at=t,
         )
-        .on_conflict_do_nothing(index_elements=["dedupe_key"])
-    )
-    return result.rowcount == 1
+        .on_conflict_do_nothing(index_elements=["dedupe_key"]).returning(Job.id)
+    ) is not None
 
 
 def alert(
@@ -68,16 +67,15 @@ def alert(
 ) -> bool:
     """Raise a staff alert once per (kind, entity, dedupe)."""
     t = now()
-    result = db.execute(
+    return db.scalar(
         insert(StaffAlert)
         .values(
             id=uuid.uuid4(), kind=kind, title=title[:300], entity_type=entity.__tablename__,
             entity_id=str(entity.id), owner_role=owner_role, assignee_id=assignee_id, severity=severity,
             dedupe_key=f"{kind}:{entity.id}:{dedupe}", created_at=t, updated_at=t,
         )
-        .on_conflict_do_nothing(index_elements=["dedupe_key"])
-    )
-    return result.rowcount == 1
+        .on_conflict_do_nothing(index_elements=["dedupe_key"]).returning(StaffAlert.id)
+    ) is not None
 
 
 def _claim(db: Session) -> Job | None:

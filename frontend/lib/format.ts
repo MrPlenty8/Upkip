@@ -45,3 +45,7 @@ export const fileSize = (bytes: number) =>
 /** Only follow redirects to a path on this site. */
 export const safeNext = (next: string | null, fallback: string) =>
   next && /^\/(?![/\\])/.test(next) ? next : fallback;
+
+/** "120.0000" -> "120", for an input. Empty stays empty. */
+export const plainDecimal = (value: string | null | undefined) =>
+  !value ? "" : value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;

@@ -53,6 +53,7 @@ export function Shell({ audience, nav, children }: { audience: "customer" | "sta
                       const active = group ? current?.[3] === group : current?.[0] === href;
                       return <li key={href}><Link href={href} aria-current={active ? "page" : undefined}>{group ?? text}</Link></li>;
                     })}
+                    {me.outreach_url && <li><a href={me.outreach_url} target="_blank" rel="noreferrer">Outreach AI</a></li>}
                   </ul>
                 </nav>
                 <div className="account">

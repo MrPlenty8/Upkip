@@ -21,7 +21,7 @@ export function PublicPage({ children }: { children: ReactNode }) {
       <main className="wrap">{children}</main>
       <footer>
         <Logo />
-        <nav aria-label="Footer"><Link href="/request">Start Shipping</Link><Link href="/login">Track shipment</Link></nav>
+        <nav aria-label="Footer"><Link href="/request">Start Shipping</Link><Link href="/track">Track shipment</Link></nav>
         <p>© 2026 Upkip</p>
       </footer>
     </div>

@@ -7,7 +7,7 @@ import { useSession } from "@/components/session";
 import { ActionButton, ActionForm, Documents, Facts, Loaded, PageHead, Reveal, Section, Status, Table, Thread, useApi } from "@/components/ui";
 import { call, post } from "@/lib/api";
 import { date, dateTime, isoDay, label, money, quantity } from "@/lib/format";
-import type { Org, QuoteVersion, StaffDirectory, StaffRfq, StockItem, Supplier, SupplierRequest } from "@/lib/types";
+import type { Org, QuoteDraft, QuoteVersion, StaffDirectory, StaffRfq, StockItem, Supplier, SupplierRequest } from "@/lib/types";
 
 const PRIORITIES: [string, string][] = ["low", "normal", "high", "urgent"].map((p) => [p, label(p)]);
 
@@ -21,7 +21,7 @@ function Customer({ rfq, onChange }: { rfq: StaffRfq; onChange: (r: StaffRfq) =>
       <ActionForm submit="Link customer"
         fields={[
           { name: "org_id", label: "Customer", type: "select", value: rfq.suggested_customer?.id ?? "", options: [["", `New customer: ${rfq.company_name}`], ...(orgs.data ?? []).map((o): [string, string] => [o.id, o.name])] },
-          { name: "invite", label: `Invite ${rfq.contact_email} to the portal`, type: "checkbox", value: true },
+          ...(rfq.contact_email ? [{ name: "invite", label: `Invite ${rfq.contact_email} to the portal`, type: "checkbox" as const, value: true, hint: "Not needed: every message has a link that works without an account." }] : []),
         ]}
         onSubmit={(v) => link({ org_id: v.org_id || null, invite_contact: v.invite === "yes" })} />
     </div>
@@ -89,6 +89,8 @@ export default function RfqDetail() {
   const versions = useApi<QuoteVersion[]>(can("quote.view") ? `/ops/rfqs/${id}/quote-versions` : null);
   const stock = useApi<StockItem[]>(can("inventory.view") ? "/ops/inventory" : null);
   const people = useApi<StaffDirectory>("/ops/staff");
+  const linked = Boolean(state.data?.org_id) && ["new", "info_needed", "sourcing", "quoted"].includes(state.data?.status ?? "");
+  const ready = useApi<QuoteDraft>(can("quote.manage") && linked ? `/ops/rfqs/${id}/quote-draft` : null);
   return (
     <Loaded state={state}>{(r) => {
       const open = ["new", "info_needed", "sourcing", "quoted"].includes(r.status);
@@ -98,22 +100,22 @@ export default function RfqDetail() {
           <PageHead title={`${r.ref}: ${r.company_name}`} back={["/ops/rfqs", "All requests"]}><Status value={r.status} /></PageHead>
           {!r.org_id && open && can("customer.manage") && <Customer rfq={r} onChange={state.setData} />}
           <Facts items={[["Next action", r.next_action], ["Due", <span key="d" className={r.overdue ? "overdue" : ""}>{dateTime(r.due_at)}</span>], ["Owner", r.owner ?? "Nobody"], ["Priority", label(r.priority)],
-            ["Contact", `${r.contact_name}, ${r.contact_email}${r.contact_phone ? `, ${r.contact_phone}` : ""}`], ["Destination", `${r.destination_city}, ${r.destination_country}`], ["Needed by", date(r.required_date)], ["Currency", r.currency]]} />
+            ["Contact", [r.contact_name, r.contact_email, r.contact_phone].filter(Boolean).join(", ")], ["Destination", [r.destination_city, r.destination_country].filter(Boolean).join(", ") || "Not given"], ["Needed by", date(r.required_date)], ["Currency", r.currency]]} />
           <Section title="Items">
             <Table caption="Requested items" head={["Item", "Quantity", "Specifications"]} empty="" rows={r.items.map((i) => [i.description, `${quantity(i.quantity)} ${i.unit}`, i.specifications || "None given"])} />
             {r.details && <p className="pre" style={{ marginTop: "1rem" }}>{r.details}</p>}
             {r.delivery_address && <p className="pre">Deliver to: {r.delivery_address}</p>}
           </Section>
-          {can("cost.view") && <Loaded state={requests}>{(list) => <Sourcing rfq={r} requests={list} reload={async () => { await requests.reload(); await state.reload(); }} />}</Loaded>}
+          {can("cost.view") && <Loaded state={requests}>{(list) => <Sourcing rfq={r} requests={list} reload={async () => { await requests.reload(); await ready.reload(); await state.reload(); }} />}</Loaded>}
           {can("quote.view") && (
             <Section title="Quotes">
               <Loaded state={versions}>{(list) => (
                 <Table caption="Quote versions" head={["Quote", "Status", "Total", "Margin", "Valid until"]} empty="No quote yet."
                   rows={list.map((v) => [<Link key="l" href={`/ops/quotes/${v.id}`}>{v.ref} version {v.version}</Link>, <Status key="s" value={v.status} />, money(v.total, v.currency), `${v.margin_pct}%`, date(v.valid_until)])} />
               )}</Loaded>
-              {can("quote.manage") && open && r.org_id && versions.data && !drafting && requests.data && stock.data && (
-                <Reveal title="Prepare a quote">
-                  <QuoteEditor key={JSON.stringify(requests.data.map((x) => [x.id, x.status, x.currency, x.lines]))} rfq={r} offers={requests.data} stock={stock.data} onSaved={(v) => router.push(`/ops/quotes/${v.id}`)} />
+              {can("quote.manage") && open && r.org_id && versions.data && !drafting && requests.data && stock.data && ready.data && (
+                <Reveal title="Prepare a quote" open={r.status !== "quoted"}>
+                  <QuoteEditor key={JSON.stringify(ready.data)} rfq={r} start={ready.data} offers={requests.data} stock={stock.data} onSaved={(v) => router.push(`/ops/quotes/${v.id}`)} />
                 </Reveal>
               )}
             </Section>
@@ -126,6 +128,14 @@ export default function RfqDetail() {
           <Section title="Files"><Documents items={r.documents} base="ops" /></Section>
           {can("rfq.manage") && open && (
             <Section title="Manage">
+              <Reveal title="Correct the contact details">
+                <ActionForm submit="Save contact" fields={[
+                  { name: "contact_name", label: "Name", required: true, value: r.contact_name },
+                  { name: "contact_email", label: "Email", type: "email", value: r.contact_email },
+                  { name: "contact_phone", label: "Phone", type: "tel", value: r.contact_phone ?? "", hint: "With country code, for example +27 82 123 4567." },
+                  { name: "whatsapp_ok", label: "They agreed to WhatsApp messages on this number", type: "checkbox" }]}
+                  onSubmit={async (v) => state.setData(await call<StaffRfq>("PUT", `/ops/rfqs/${id}/contact`, { ...v, contact_phone: v.contact_phone || null, whatsapp_ok: v.whatsapp_ok === "yes" }))} />
+              </Reveal>
               <Reveal title="Change owner or priority">
                 <ActionForm submit="Save" fields={[
                   { name: "owner_id", label: "Owner", type: "select", value: r.owner_id ?? "", options: [["", "Keep as is"], ...(people.data?.members ?? []).filter((m) => m.is_active).map((m): [string, string] => [m.user_id, `${m.name}, ${label(m.role)}`])] },

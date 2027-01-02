@@ -8,14 +8,14 @@ import { useSession } from "@/components/session";
 import { ActionButton, ActionForm, Facts, Loaded, PageHead, Reveal, Section, Status, Table, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
 import { date, money, quantity } from "@/lib/format";
-import type { QuoteVersion, StaffRfq, StockItem, SupplierRequest } from "@/lib/types";
+import type { QuoteVersion, StockItem, SupplierRequest } from "@/lib/types";
 
 function Editor({ v, onSaved }: { v: QuoteVersion; onSaved: (v: QuoteVersion) => void }) {
-  const rfq = useApi<StaffRfq>(`/ops/rfqs/${v.rfq.id}`);
+
   const offers = useApi<SupplierRequest[]>(`/ops/rfqs/${v.rfq.id}/supplier-requests`);
   const stock = useApi<StockItem[]>("/ops/inventory");
-  if (!rfq.data || !offers.data || !stock.data) return <p role="status">Loading…</p>;
-  return <QuoteEditor rfq={rfq.data} offers={offers.data} stock={stock.data} version={v} onSaved={onSaved} />;
+  if (!offers.data || !stock.data) return <p role="status">Loading…</p>;
+  return <QuoteEditor rfq={v.rfq} start={v} offers={offers.data} stock={stock.data} version={v} onSaved={onSaved} />;
 }
 
 export default function QuoteDetail() {
@@ -57,7 +57,10 @@ export default function QuoteDetail() {
           <Section title="Internal notes"><p className="pre">{v.internal_notes || "None."}</p></Section>
           {v.status === "draft" && can("quote.manage") && (
             <Section title="Next step">
-              <ActionButton action={() => act("submit")()}>Submit for approval</ActionButton>
+              <div className="actions">
+                <ActionButton action={() => act("send")()}>Send to customer</ActionButton>
+                <ActionButton quiet action={() => act("submit")()}>Submit for approval</ActionButton>
+              </div>
               <Reveal title="Edit this draft"><Editor v={v} onSaved={state.setData} /></Reveal>
             </Section>
           )}

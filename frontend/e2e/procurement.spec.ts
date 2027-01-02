@@ -28,7 +28,8 @@ test("an order bought after approval is sourced, received and picked", async ({ 
 
   // The editor starts from that offer; naming the supplier to the customer is blocked.
   const editor = await open(sourcing, "Prepare a quote");
-  await expect(editor.getByLabel("Our unit cost, line 1")).toHaveValue("900.0000");
+  await expect(editor.getByLabel("Our unit cost, line 1")).toHaveValue("900");
+  await expect(editor.getByLabel("Customer unit price, line 1")).toHaveValue("1170"); // cost plus the usual 30%
   await editor.getByLabel("Customer unit price, line 1").fill("1300");
   await editor.getByLabel("Terms shown to the customer").fill("Made by Example Pump Works.");
   await editor.getByRole("button", { name: "Save draft" }).click();

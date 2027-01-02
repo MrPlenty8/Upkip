@@ -169,7 +169,7 @@ def reconciliation(db: Db, _: Principal = staff("failure.view")):
         or_(IntegrationEvent.status == "failed",
             (IntegrationEvent.status == "received") & (IntegrationEvent.created_at < t - timedelta(hours=1)))).limit(200))
     messages = db.scalars(select(OutboundMessage).where(
-        OutboundMessage.status == "accepted", OutboundMessage.provider != "fake",
+        OutboundMessage.status == "accepted", OutboundMessage.provider.not_in(["fake", "manual"]),
         OutboundMessage.updated_at < t - timedelta(days=1)).limit(200))
     payments = db.scalars(select(Payment).where(Payment.status == "mismatch").limit(200))
     return {

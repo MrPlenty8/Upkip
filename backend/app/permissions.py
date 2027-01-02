@@ -15,7 +15,7 @@ STAFF_ROLES = {
         "inventory.view", "inventory.manage", "task.view", "task.work", "task.manage", "shipment.manage",
         "ticket.view", "ticket.work", "ticket.manage", "exception.view", "exception.manage",
         "return.view", "return.manage", "return.inspect", "invoice.view", "invoice.manage",
-        "message.view", "message.manage", "failure.view", "failure.manage",
+        "message.view", "message.manage", "failure.view", "failure.manage", "settings.manage",
     },
 }
 

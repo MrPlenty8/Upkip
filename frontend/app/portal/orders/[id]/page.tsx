@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PriceTable } from "@/components/quote";
-import { ActionForm, Documents, Facts, Loaded, PageHead, Reveal, RouteLine, Section, Status, Table, useApi } from "@/components/ui";
+import { ShipmentList } from "@/components/shipments";
+import { ActionForm, Documents, Facts, Loaded, PageHead, Reveal, RouteLine, Section, Status, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
 import { date, dateTime, label, quantity } from "@/lib/format";
-import type { Doc, PricedLine } from "@/lib/types";
+import type { Doc, PricedLine, TrackedShipment } from "@/lib/types";
 
 type Order = {
   ref: string; status_label: string; promised_date: string | null; currency: string; total: string; freight: string; po_number: string;
   delivery_address: string; milestones: string[]; milestone: number | null;
   lines: (PricedLine & { id: string; returnable: string | number })[];
-  shipments: { id: string; ref: string; carrier: string; tracking_number: string | null; status_label: string; expected_date: string | null; packages: { id: string; ref: string; weight_kg: string }[]; events: { status_label: string; occurred_at: string; location: string }[] }[];
+  shipments: (TrackedShipment & { packages: { id: string }[] })[]; tracking_code: string;
   timeline: { at: string; text: string }[]; documents: Doc[];
   returns: { id: string; ref: string; status: string; note: string; resolution: string | null; lines: { description: string; quantity: string; unit: string }[] }[];
 };
@@ -30,16 +31,9 @@ export default function OrderDetail() {
             <Link className="button" href={`/portal/tickets?order=${id}`}>Get help with this order</Link>
           </PageHead>
           {o.milestone !== null && <RouteLine stops={o.milestones} current={o.milestone} />}
-          <Facts items={[["Expected delivery", date(o.promised_date)], ["Your purchase order", o.po_number || "None"], ["Deliver to", o.delivery_address]]} />
+          <Facts items={[["Expected delivery", date(o.promised_date)], ["Your purchase order", o.po_number || "None"], ["Deliver to", o.delivery_address], ["Tracking number", <Link key="t" href={`/t/${o.tracking_code}`}>{o.tracking_code}</Link>]]} />
           <Section title="Shipments">
-            {!o.shipments.length && <p className="empty">Shipment details appear here once your order is dispatched.</p>}
-            {o.shipments.map((s) => (
-              <div key={s.id} style={{ marginBottom: "1.5rem" }}>
-                <h3>{s.ref} <Status value={s.status_label.toLowerCase().replaceAll(" ", "_")} text={s.status_label} /></h3>
-                <p>{s.carrier}{s.tracking_number && <>, tracking number <strong>{s.tracking_number}</strong></>}. {s.packages.length} package{s.packages.length === 1 ? "" : "s"}{s.expected_date && `, expected ${date(s.expected_date)}`}.</p>
-                <Table caption={`Tracking for ${s.ref}`} head={["When", "Update", "Place"]} empty="" rows={s.events.map((e) => [dateTime(e.occurred_at), e.status_label, e.location || "Not given"])} />
-              </div>
-            ))}
+            <ShipmentList shipments={o.shipments} packages={(id) => o.shipments.find((s) => s.id === id)?.packages.length ?? 0} />
           </Section>
           <Section title="Items"><PriceTable lines={o.lines} freight={o.freight} total={o.total} currency={o.currency} note="Prices exclude tax." /></Section>
           <Section title="Documents"><Documents items={o.documents} base="portal" /></Section>

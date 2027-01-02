@@ -2,9 +2,9 @@
 
 ## Providers
 
-- WhatsApp: WhatsApp Business Platform integration, pending credentials and verified business setup.
+- WhatsApp: Meta's Cloud API when credentials are set (`cloud`), otherwise written by the app and sent by a person (`manual`).
 - SMS: provider not selected yet; implement behind a provider-neutral adapter.
-- Email: SMTP or transactional provider behind the same notification interface.
+- Email: SMTP, or `manual` like WhatsApp.
 
 ## Canonical system
 

@@ -67,7 +67,10 @@ def link_token(link: AccessLink) -> str:
     return f"{link.id.hex}.{_sign(f'{link.kind}:{link.id.hex}')}"
 
 
-LINK_PATHS = {"invite": "/set-password", "reset": "/set-password", "quote": "/q"}
+LINK_PATHS = {
+    "invite": "/set-password", "reset": "/set-password", "quote": "/q", "invoice": "/i", "request": "/m", "ticket": "/m",
+    "driver": "/d",
+}
 
 
 def link_url(link: AccessLink) -> str:

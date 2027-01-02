@@ -48,7 +48,7 @@ export function Loaded<T>({ state, children }: { state: { data?: T; error?: ApiE
 // Text and status
 
 const TONE: Record<string, string> = {
-  good: "accepted won passed paid delivered done resolved approved closed shipped received on_track met active packed_ok",
+  good: "following accepted won passed paid delivered done resolved approved closed shipped received on_track met active packed_ok",
   warn: "info_needed pending_approval revision_requested blocked at_risk waiting_customer requested high draft issued open_exception expired",
   bad: "declined lost failed breached missed urgent critical exception overdue cancelled mismatch rejected",
 };
@@ -260,8 +260,8 @@ export function ActionForm({ fields, submit, onSubmit, done, danger }: {
 }
 
 /** A secondary action that opens in place. */
-export function Reveal({ title, children }: { title: string; children: ReactNode }) {
-  return <details className="reveal"><summary>{title}</summary><div>{children}</div></details>;
+export function Reveal({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
+  return <details className="reveal" open={open}><summary>{title}</summary><div>{children}</div></details>;
 }
 
 export function ActionButton({ children, action, quiet }: { children: ReactNode; action: () => Promise<unknown>; quiet?: boolean }) {
@@ -270,6 +270,17 @@ export function ActionButton({ children, action, quiet }: { children: ReactNode;
     <span className="action">
       <button type="button" className={quiet ? "quiet" : undefined} disabled={busy} onClick={() => run(action)}>{children}</button>
       {error && <span role="alert" className="field-error">{error.message}</span>}
+    </span>
+  );
+}
+
+/** Copies an address, for sending by hand. */
+export function CopyButton({ text, children }: { text: string; children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="action">
+      <button type="button" className="quiet" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); }}>{children}</button>
+      <span role="status" className="done">{copied && "Copied"}</span>
     </span>
   );
 }

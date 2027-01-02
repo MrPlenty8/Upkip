@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Update the running order app from main, once GitHub's checks have passed. `install` sets this up to run every few minutes.
+# It only builds and starts the two app images. Settings, Compose file, backups and host scripts stay as installed.
+set -euo pipefail
+here=${1:?folder with compose.yaml required}
+home=${UPKIP_HOME:-/opt/upkip-orders}
+export UPKIP_ENV=$home/orders.env UPKIP_PORT=${UPKIP_PORT:-8770}
+umask 077
+exec 9>"$home/lock"
+flock -n 9 || exit 0
+[[ ! -e $home/paused ]] || exit 0
+dc=(docker compose -f "$here/compose.yaml")
+repo=(git -C "$(git -C "$here" rev-parse --show-toplevel)")
+"${repo[@]}" fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main
+sha=$("${repo[@]}" rev-parse refs/remotes/origin/main)
+live=$(cat "$home/live")
+[[ $sha != "$live" && $sha != "$(cat "$home/failed" 2>/dev/null || true)" ]] || exit 0
+"${repo[@]}" merge-base --is-ancestor "$live" "$sha" || exit 0  # never go back to an older version
+checks=${UPKIP_CHECKS:-https://api.github.com/repos/MrPlenty8/Upkip/commits}/$sha/check-runs
+curl -fsS --max-time 20 "$checks" | python3 -c '
+import json, sys
+runs = json.load(sys.stdin)["check_runs"]
+passed = {r["name"] for r in runs if r["conclusion"] == "success" and r["app"]["slug"] == "github-actions"}
+sys.exit(not {"backend", "frontend", "browser", "containers"} <= passed)' || exit 0  # not finished, or not passed
+free=$(awk '/MemAvailable|SwapFree/{s+=$2} END{print int(s/1024)}' /proc/meminfo)
+(( free >= 1400 )) || { echo "Waiting: only $free MB of memory is free." >&2; exit 0; }
+
+disk=$(df -Pm /var/lib/docker 2>/dev/null | awk 'NR==2{print $4}' || true)
+(( ${disk:-9999} >= 3000 )) || { echo "Waiting: only $disk MB of disk is free." >&2; exit 0; }
+
+work=$(mktemp -d "$home/stage.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+"${repo[@]}" archive "$sha" backend frontend | tar -x -C "$work" --no-same-owner
+test -z "$(find "$work" -type l -print -quit)"
+docker build -q --label upkip=orders --build-arg "UPKIP_REVISION=$sha" -t upkip-orders-backend:candidate "$work/backend"
+docker build -q --label upkip=orders -t upkip-orders-web:candidate "$work/frontend"
+"$here/backup"
+for name in backend web; do
+  docker tag "upkip-orders-$name" "upkip-orders-$name:previous"
+  docker tag "upkip-orders-$name:candidate" "upkip-orders-$name"
+done
+if "${dc[@]}" up -d --no-build --wait --wait-timeout 240 &&
+  curl -fsS --max-time 10 "http://127.0.0.1:$UPKIP_PORT/api/version" | grep -qF "\"$sha\""; then
+  echo "$sha" >"$home/live"
+  echo "Running $sha"
+  # Remove our own superseded images and old build leftovers. The previous version stays, in case it is needed.
+  docker image prune -f --filter label=upkip=orders >/dev/null || true
+  docker builder prune -f --filter until=168h >/dev/null 2>&1 || true
+  exit 0
+fi
+echo "Update to $sha failed. Going back to the previous version." >&2
+for name in backend web; do docker tag "upkip-orders-$name:previous" "upkip-orders-$name"; done
+echo "$sha" >"$home/failed"
+# The database keeps its new, empty additions, so the older version must not check them.
+"${dc[@]}" up -d --no-build --no-deps --force-recreate --wait api worker web
+exit 1

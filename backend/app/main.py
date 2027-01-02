@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 from decimal import Decimal
@@ -12,7 +13,19 @@ from app import errors
 from app.config import get_settings
 from app.context import request_id_var
 from app.db import engine
-from app.routers import admin, auth, finance, operations, orders, quotes, rfqs, support
+from app.routers import (
+    admin,
+    auth,
+    business,
+    connect,
+    finance,
+    operations,
+    orders,
+    public,
+    quotes,
+    rfqs,
+    support,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("upkip.http")
@@ -53,6 +66,11 @@ def health() -> dict[str, str]:
     return {"status": "ok", "service": "backend"}
 
 
+@app.get("/version", tags=["system"])
+def version() -> dict[str, str]:
+    return {"revision": os.getenv("UPKIP_REVISION", "development")}
+
+
 @app.get("/ready", tags=["system"])
 def ready():
     try:
@@ -64,5 +82,6 @@ def ready():
     return {"status": "ready"}
 
 
-for module in (auth, admin, rfqs, quotes, orders, support, finance, operations):
+# `connect` comes before `operations`, whose /webhooks/{kind} would otherwise catch its paths.
+for module in (auth, admin, business, rfqs, quotes, orders, support, finance, public, connect, operations):
     app.include_router(module.router)

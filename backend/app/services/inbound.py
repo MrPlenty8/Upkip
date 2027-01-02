@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 
 from app import audit, jobs
 from app.clock import now
-from app.models.core import Membership, User
-from app.models.fulfillment import Shipment
-from app.models.support import InboundMessage, IntegrationEvent, Ticket
+from app.models.core import Membership, OutboundMessage, User
+from app.models.fulfillment import Order, Shipment
+from app.models.support import InboundMessage, IntegrationEvent, Invoice, Ticket
 from app.providers import PermanentError, TransientError
 from app.security import reply_code
 from app.services import billing, fulfillment, tickets
@@ -28,14 +28,15 @@ START = {"start", "unstop", "opt in"}
 def ingest(db: Session, kind: str, external_id: str, payload: dict) -> bool:
     """Store once per external id. Returns False for a duplicate delivery."""
     event_id, t = uuid.uuid4(), now()
-    created = db.execute(
+    # Ask for the row back: the driver's row count is not reliable here.
+    created = db.scalar(
         insert(IntegrationEvent)
         .values(id=event_id, kind=kind, external_id=external_id, payload=payload, status="received", created_at=t, updated_at=t)
-        .on_conflict_do_nothing(index_elements=["kind", "external_id"])
-    ).rowcount
+        .on_conflict_do_nothing(index_elements=["kind", "external_id"]).returning(IntegrationEvent.id)
+    ) is not None
     if created:
         jobs.enqueue(db, "process_event", {"event_id": str(event_id)}, owner_role=OWNER[kind], dedupe_key=f"event:{event_id}")
-    return bool(created)
+    return created
 
 
 @jobs.handler("process_event")
@@ -101,6 +102,22 @@ def match_ticket(db: Session, sender: str, body: str) -> tuple[Ticket | None, st
     return (ticket, "") if known else (None, f"Mentions {ref}, but the sender is not a known contact")
 
 
+def replied_ticket(db: Session, sender: str, message_id: str | None) -> Ticket | None:
+    """The ticket behind a message of ours that this same number answered, as confirmed by the channel."""
+    sent = message_id and db.scalar(select(OutboundMessage).where(
+        OutboundMessage.provider_message_id == message_id, OutboundMessage.address == sender))
+    if not sent:
+        return None
+    if sent.entity_type == "tickets":
+        return db.get(Ticket, uuid.UUID(sent.entity_id), with_for_update=True)
+    order = None
+    if sent.entity_type == "orders":
+        order = db.get(Order, uuid.UUID(sent.entity_id))
+    elif sent.entity_type == "invoices":
+        order = db.get(Invoice, uuid.UUID(sent.entity_id)).order
+    return tickets.order_ticket(db, order) if order else None
+
+
 def _message(db: Session, event: IntegrationEvent) -> None:
     p = event.payload
     channel = p["channel"]
@@ -117,6 +134,7 @@ def _message(db: Session, event: IntegrationEvent) -> None:
         audit.record(db, sender, "consent.changed", row, channel=channel, status=status)
         return
     ticket, reason = match_ticket(db, sender, body)
+    ticket = ticket or replied_ticket(db, sender, p.get("reply_to"))
     if ticket is None:
         row.reason = reason
         db.flush()
@@ -128,6 +146,27 @@ def _message(db: Session, event: IntegrationEvent) -> None:
 def attach(db: Session, row: InboundMessage, ticket: Ticket, *, actor) -> None:
     row.status, row.ticket_id, row.reason = "attached", ticket.id, ""
     tickets.customer_reply(db, ticket, row.body, author_name=row.from_address, channel=row.channel, actor=actor)
+
+
+def ingest_whatsapp(db: Session, body: dict) -> int:
+    """Turn one signed Meta webhook into our own events. Returns how many were new."""
+    count = 0
+    for change in (c for entry in body.get("entry", []) for c in entry.get("changes", [])):
+        value = change.get("value", {})
+        for m in value.get("messages", []):
+            if m.get("type") == "reaction":
+                continue
+            text = m["text"]["body"] if m.get("type") == "text" else f"[{m.get('type', 'unknown')}: open WhatsApp to see it]"
+            count += ingest(db, "message", m["id"][:200], {
+                "channel": "whatsapp", "from": f"+{m['from'].lstrip('+')}", "body": text,
+                "reply_to": m.get("context", {}).get("id")})
+        for s in value.get("statuses", []):
+            if s["status"] not in ("delivered", "read", "failed"):
+                continue
+            errors = "; ".join(f"{e.get('code')} {e.get('title', '')}" for e in s.get("errors", []))
+            count += ingest(db, "receipt", f"{s['id']}:{s['status']}"[:200],
+                            {"message_id": s["id"], "status": s["status"], "error": errors})
+    return count
 
 
 _PROCESS = {"tracking": _tracking, "receipt": _receipt, "payment": _payment, "message": _message}
