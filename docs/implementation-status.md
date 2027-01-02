@@ -28,7 +28,7 @@ Automated: draft purchase orders on acceptance, reservation of new or freed stoc
 
 | Step | What happens |
 |---|---|
-| Enquiry | The website posts to `/intake/requests`, signed and safe to repeat. It becomes a request |
+| Enquiry | The website sends it here, or to Outreach, which passes it on. Signed and safe to repeat. It becomes a request |
 | Quote | Opens filled in from offers, stock or the last price, plus the usual markup and terms. One button saves and sends it; a flagged quote waits for approval |
 | Acceptance | By link, without an account. Creates the order, its tracking number and its own ticket |
 | Invoice | Made at acceptance or delivery, as set under Company details. Goes out by itself once bank details are filled in |
@@ -45,7 +45,7 @@ There are two roles, admin and client, at the owner's request. The earlier staff
 
 | Suite | Result | Covers |
 |---|---|---|
-| Backend | 179 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
+| Backend | 180 passed | Real PostgreSQL: happy paths, bad input, every route's guard, tenant isolation, private-data leakage, concurrent acceptance and reservation, retries, replay |
 | Browser | 12 passed | Request to paid delivery with a ticket; a customer with no account, from enquiry to the driver's photo; buying after approval; automated WCAG 2.2 AA checks and a 375 px layout check on every top-level page |
 | Frontend unit | 5 passed | Money, quantities, dates, redirects |
 | Restore drill | Passed in CI | Back up, destroy, restore, compare rows and file contents |
@@ -64,7 +64,7 @@ Docker is not installed on the development machine, so containers and the restor
 | Approval limits (15% margin, ZAR 250,000, USD 15,000) | Starting values |
 | Working hours, holidays and response times | Starting values; no holidays entered |
 | Data retention and privacy law, including POPIA | Nothing is deleted automatically |
-| Hosting, domain, backups and monitoring | VPS setup is ready in [infra/vps](../infra/vps/README.md), not installed yet; no monitoring |
+| Hosting, domain, backups and monitoring | Installed from [infra/vps](../infra/vps/README.md), updates itself after the checks pass; no monitoring |
 
 ## Known gaps
 
