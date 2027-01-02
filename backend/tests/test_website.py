@@ -10,7 +10,7 @@ from flow import key
 from sqlalchemy import func, select
 
 from app.config import get_settings
-from app.models.core import OutboundMessage
+from app.models.core import Job, OutboundMessage
 from app.models.rfq import Rfq
 from app.services.outreach import signature
 
@@ -54,13 +54,24 @@ def only(admin) -> dict:
 
 
 def test_an_enquiry_arrives_ready_to_quote(world, db):
-    assert ok(send(MESSAGE), 201) == {"accepted": True, "id": "upkip-0123456789abcdef", "ref": "UPK-2027-AB12"}
+    answer = ok(send(MESSAGE), 201)
     r = only(world.staff("admin"))
+    assert answer == {"accepted": True, "id": "upkip-0123456789abcdef", "ref": "UPK-2027-AB12",
+                      "url": f"{get_settings().public_base_url}/ops/rfqs/{r['id']}"}
     assert (r["ref"], r["source"], r["customer"]) == ("UPK-2027-AB12", "website", "Ann Buyer")
     assert (r["items"][0]["description"], r["items"][0]["quantity"], r["items"][0]["unit"]) == ("Steel, bolts", "2.000", "each")
     assert r["currency"] == "ZAR"
     assert "https://upkip.example/staff/enquiries/1" in r["details"]
     assert db.scalar(select(OutboundMessage.event)) == "rfq_received"
+
+
+def test_outreach_gets_a_copy_unless_it_passed_the_enquiry_on(world, db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "outreach_intake_url", "https://outreach.example/intake/requests")
+    copies = select(func.count(Job.id)).where(Job.kind == "outreach_request")
+    ok(send(message() | {"via": "outreach"}), 201)
+    assert db.scalar(copies) == 0
+    ok(send(message()), 201)
+    assert db.scalar(copies) == 1
 
 
 def test_sending_it_again_is_harmless_but_changing_it_is_refused(world, db):

@@ -1,4 +1,4 @@
-"""Enquiries from the public website, signed the same way as messages to Outreach."""
+"""Enquiries from the public website, sent here directly or passed on by Outreach. Both sign them the same way."""
 
 import hashlib
 import hmac
@@ -131,6 +131,7 @@ def receive(db: Session, raw: bytes) -> tuple[Rfq, bool]:
     known = _known(db, email, phone)
     rfq = rfqs.create(
         db, actor="website", org_id=None, source="website", key=key, ref=data.ref, content_hash=digest, files=[],
+        in_outreach=message.get("via") == "outreach",  # it came through Outreach, which keeps its own copy
         items=[_item(i) for i in data.items],
         fields={
             "company_name": data.contact.company or data.contact.name, "contact_name": data.contact.name,

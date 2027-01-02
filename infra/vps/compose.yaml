@@ -2,7 +2,10 @@
 name: upkip-orders
 
 x-backend: &backend
-  build: ../../backend
+  build:
+    context: ../../backend
+    args:
+      UPKIP_REVISION: ${UPKIP_REVISION:-development}
   image: upkip-orders-backend
   restart: unless-stopped
   env_file: ${UPKIP_ENV:?}

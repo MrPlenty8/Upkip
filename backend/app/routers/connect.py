@@ -42,7 +42,8 @@ async def website_request(
     def save() -> tuple[dict, bool]:
         with SessionLocal.begin() as db:
             rfq, new = website.receive(db, raw)
-            return {"accepted": True, "id": rfq.idempotency_key.removeprefix("website:"), "ref": rfq.ref}, new
+            return {"accepted": True, "id": rfq.idempotency_key.removeprefix("website:"), "ref": rfq.ref,
+                    "url": f"{get_settings().public_base_url.rstrip('/')}/ops/rfqs/{rfq.id}"}, new
 
     answer, new = await run_in_threadpool(save)
     return JSONResponse(answer, 201 if new else 200)

@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 from decimal import Decimal
@@ -63,6 +64,11 @@ async def request_context(request: Request, call_next):
 @app.get("/health", tags=["system"])
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "backend"}
+
+
+@app.get("/version", tags=["system"])
+def version() -> dict[str, str]:
+    return {"revision": os.getenv("UPKIP_REVISION", "development")}
 
 
 @app.get("/ready", tags=["system"])

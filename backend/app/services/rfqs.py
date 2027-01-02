@@ -90,7 +90,7 @@ def _create(db: Session, data: RfqIn, files, *, actor, org_id, source: str, key:
 
 
 def create(db: Session, *, fields: dict, items: list[dict], files, actor, org_id, source: str, key: str | None,
-           ref: str | None = None, content_hash: str | None = None) -> Rfq:
+           ref: str | None = None, content_hash: str | None = None, in_outreach: bool = False) -> Rfq:
     owner = least_loaded(db, "admin", Rfq.owner_id, Rfq.status.in_(OPEN))
     rfq = Rfq(
         ref=ref or next_ref(db, "REQ"), org_id=org_id, source=source, idempotency_key=key, content_hash=content_hash,
@@ -104,7 +104,8 @@ def create(db: Session, *, fields: dict, items: list[dict], files, actor, org_id
     jobs.alert(db, "rfq_new", f"New request {rfq.ref} from {rfq.company_name}", rfq, owner_role="admin",
                assignee_id=rfq.owner_id)
     notify(db, "rfq_received", contact(rfq), rfq, org_id=org_id, ref=rfq.ref)
-    outreach.queue(db, "request.created", rfq)
+    if not in_outreach:
+        outreach.queue(db, "request.created", rfq)
     return rfq
 
 
