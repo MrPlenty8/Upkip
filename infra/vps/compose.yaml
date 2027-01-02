@@ -1,0 +1,73 @@
+# Production stack for one server. Only the web container is reachable, and only from this machine: Traefik adds HTTPS.
+name: upkip-orders
+
+x-backend: &backend
+  build: ../../backend
+  image: upkip-orders-backend
+  restart: unless-stopped
+  env_file: ${UPKIP_ENV:?}
+  environment:
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_DIR: /data/uploads
+  volumes:
+    - app_data:/data
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: ${UPKIP_ENV:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fulfillment -d fulfillment"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    <<: *backend
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  web:
+    build: ../../frontend
+    image: upkip-orders-web
+    restart: unless-stopped
+    ports: ["127.0.0.1:${UPKIP_PORT:-8770}:3000"]
+    labels:
+      traefik.enable: "false"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:
+  app_data:

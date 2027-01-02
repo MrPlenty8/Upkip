@@ -4,7 +4,8 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/srv/.venv/bin:$PATH"
 WORKDIR /srv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
-COPY . .
+# The app runs as an ordinary user, who must be able to read this whatever the umask was on the build machine.
+COPY --chmod=755 . .
 RUN useradd --system --uid 10001 upkip && mkdir -p /data && chown upkip /data
 USER upkip
 EXPOSE 8000
