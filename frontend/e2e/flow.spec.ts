@@ -129,6 +129,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
 
   // The whole process shows on the staff dashboard.
   const manager = sales; // sign-ins are limited per account, so reuse them
+  await manager.goto("/ops");
   await manager.getByRole("button", { name: /Delivered/ }).click();
   await expect(manager.getByRole("table", { name: "Requests and their progress" }).getByRole("row", { name: /ORD-.*Demo Mining.*Delivered/ })).toBeVisible();
   await checkAccessible(manager);
