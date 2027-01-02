@@ -105,7 +105,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   expect(await buyer.content()).not.toContain("SENTINEL");
 
   // Finance invoices, and the customer makes a practice payment.
-  const finance = await signIn(browser, "admin@upkip.example");
+  const finance = support;
   await finance.goto(warehouse.url());
   await expect(finance.getByRole("heading", { level: 1, name: /ORD-/ })).toBeVisible();
   // Delivery already drafted it; a person checks and issues it.
@@ -128,7 +128,7 @@ test("public request becomes a delivered, paid order with a resolved ticket", as
   await expect(buyer.getByText(/is paid/)).toBeVisible();
 
   // The whole process shows on the staff dashboard.
-  const manager = await signIn(browser, "admin@upkip.example");
+  const manager = sales; // sign-ins are limited per account, so reuse them
   await manager.getByRole("button", { name: /Delivered/ }).click();
   await expect(manager.getByRole("table", { name: "Requests and their progress" }).getByRole("row", { name: /ORD-.*Demo Mining.*Delivered/ })).toBeVisible();
   await checkAccessible(manager);
