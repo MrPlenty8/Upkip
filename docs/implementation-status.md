@@ -51,7 +51,7 @@ Docker is not installed on the development machine, so containers and the restor
 | Approval limits (15% margin, ZAR 250,000, USD 15,000) | Starting values |
 | Working hours, holidays and response times | Starting values; no holidays entered |
 | Data retention and privacy law, including POPIA | Nothing is deleted automatically |
-| Hosting, domain, backups and monitoring | Not deployed |
+| Hosting, domain, backups and monitoring | VPS setup is ready in [infra/vps](../infra/vps/README.md), not installed yet; no monitoring |
 
 ## Known gaps
 

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Replace ALL order app data with a backup.
+# Usage: infra/vps/restore <path without .database.gpg> --yes
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+home=${UPKIP_HOME:-/opt/upkip-orders}
+export UPKIP_ENV=$home/orders.env
+from=${1:?backup path required}
+[[ ${2:-} = --yes ]] || { echo "This replaces all current data. Add --yes to continue." >&2; exit 2; }
+dc=(docker compose -f "$here/compose.yaml")
+unlock() { gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$home/backup.key" --decrypt "$1"; }
+# Prove both parts are readable before touching anything.
+unlock "$from.database.gpg" | "${dc[@]}" exec -T postgres pg_restore --list >/dev/null
+unlock "$from.files.gpg" | tar -tf - >/dev/null
+"${dc[@]}" stop web api worker
+"${dc[@]}" exec -T postgres dropdb -U fulfillment --if-exists --force fulfillment
+"${dc[@]}" exec -T postgres createdb -U fulfillment fulfillment
+unlock "$from.database.gpg" | "${dc[@]}" exec -T postgres pg_restore -U fulfillment -d fulfillment --exit-on-error
+unlock "$from.files.gpg" | "${dc[@]}" run --rm -T --no-deps api sh -c 'rm -rf /data/uploads && tar -C /data -xf -'
+"${dc[@]}" up -d --wait

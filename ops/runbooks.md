@@ -4,7 +4,7 @@ Commands assume the repository root. `DC` stands for `docker compose -f infra/do
 
 ## Before the first production deployment
 
-Nothing has been deployed. The Compose file is for local use: do not expose it to the internet.
+Nothing has been deployed. `infra/docker-compose.yml` is for local use: do not expose it to the internet. For the VPS use [infra/vps](../infra/vps/README.md), which covers steps 2 to 4, 6 and the nightly backup.
 
 1. Resolve the open decisions in [implementation-status.md](../docs/implementation-status.md).
 2. Put a TLS proxy in front of the frontend. It **must** overwrite `X-Forwarded-For` with the real client address; otherwise visitors can fake their address and avoid rate limits. Limit request bodies to about 55 MB.

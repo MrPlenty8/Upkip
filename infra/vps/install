@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Install or update the Upkip order app on the server that already runs Outreach. Safe to run again.
+# Usage, as root: infra/vps/install [admin email]
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+home=${UPKIP_HOME:-/opt/upkip-orders}
+host=${UPKIP_HOST:-orders.2-25-240-90.sslip.io}
+email=${1:-team@upkip.co.za}
+export UPKIP_ENV=$home/orders.env UPKIP_PORT=${UPKIP_PORT:-8770}
+dc=(docker compose -f "$here/compose.yaml")
+stop() { echo "Stopped: $*" >&2; exit 1; }
+
+[[ $(id -u) = 0 || -n ${UPKIP_HOME:-} ]] || stop "run this as root."
+for tool in docker curl openssl gpg; do command -v "$tool" >/dev/null || stop "$tool is not installed."; done
+
+# The new address goes next to the Outreach one, so Traefik picks it up the same way.
+routes=${UPKIP_ROUTES:-}
+if [[ -z $routes ]]; then
+  found=$(grep -rlsE 'upkeep-outreach-https' --include='*.yml' --include='*.yaml' /etc /opt /root /srv /home /docker /data /var/lib/docker/volumes 2>/dev/null |
+    grep -vE '/(upkeep-outreach|upkeep-release|upkip)/|/outreach-ai/' || true)
+  [[ $(grep -c . <<<"$found") = 1 ]] || stop "could not tell where Traefik keeps its addresses. Set UPKIP_ROUTES to that folder and run this again. Found: ${found:-nothing}"
+  routes=$(dirname "$found")
+fi
+[[ -d $routes ]] || stop "$routes does not exist."
+
+# Building needs room. Running short would slow or stop Outreach.
+free=$(awk '/MemAvailable|SwapFree/{s+=$2} END{print int(s/1024)}' /proc/meminfo)
+(( free >= 2000 )) || stop "only $free MB of memory is free and building needs 2000."
+disk=$(df -Pm /var/lib/docker 2>/dev/null | awk 'NR==2{print $4}' || true)
+(( ${disk:-9999} >= 6000 )) || stop "only $disk MB of disk is free and 6000 is needed."
+
+umask 077
+mkdir -p "$home"
+if [[ ! -e $UPKIP_ENV ]]; then
+  db=$(openssl rand -hex 24)
+  cat >"$UPKIP_ENV.part" <<ENV
+APP_ENV=production
+PUBLIC_BASE_URL=https://$host
+COOKIE_SECURE=true
+SECRET_KEY=$(openssl rand -hex 32)
+WEBHOOK_SECRET=$(openssl rand -hex 32)
+POSTGRES_DB=fulfillment
+POSTGRES_USER=fulfillment
+POSTGRES_PASSWORD=$db
+DATABASE_URL=postgresql+psycopg://fulfillment:$db@postgres:5432/fulfillment
+
+# Email to customers. Change to smtp and fill these in, then run install again.
+EMAIL_PROVIDER=disabled
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+EMAIL_FROM=Upkip <team@upkip.co.za>
+# Not written yet.
+SMS_PROVIDER=disabled
+WHATSAPP_PROVIDER=disabled
+PAYMENT_PROVIDER=disabled
+ENV
+  mv "$UPKIP_ENV.part" "$UPKIP_ENV"
+fi
+
+"${dc[@]}" build --pull
+[[ -z $("${dc[@]}" ps -q postgres) ]] || "$here/backup"
+"${dc[@]}" up -d --wait --wait-timeout 240
+
+admins=$("${dc[@]}" exec -T postgres psql -U fulfillment -d fulfillment -Atc "SELECT count(*) FROM memberships WHERE role='admin'")
+if [[ $admins = 0 ]]; then
+  password=$(openssl rand -hex 12)
+  ADMIN_PASSWORD=$password "${dc[@]}" exec -T -e ADMIN_PASSWORD api python -m app.cli create-admin --email "$email" --name "Upkip team"
+fi
+
+umask 022
+cat >"$routes/upkip-orders.yml.part" <<ROUTE
+http:
+  routers:
+    upkip-orders:
+      rule: "Host(\`$host\`)"
+      entryPoints: [websecure]
+      tls:
+        certResolver: letsencrypt
+      service: upkip-orders
+      middlewares: [upkip-orders-https, upkip-orders-size]
+  middlewares:
+    upkip-orders-https:
+      headers:
+        stsSeconds: 2592000
+    upkip-orders-size:
+      buffering:
+        maxRequestBodyBytes: 57671680
+  services:
+    upkip-orders:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:$UPKIP_PORT
+ROUTE
+mv "$routes/upkip-orders.yml.part" "$routes/upkip-orders.yml"
+
+if [[ -z ${UPKIP_HOME:-} ]]; then
+  cat >/etc/cron.d/upkip-orders-backup <<CRON
+17 1 * * * root $here/backup >>/var/log/upkip-orders-backup.log 2>&1
+CRON
+fi
+
+echo
+echo "The order app is running at https://$host (the certificate can take a minute the first time)."
+if [[ -n ${password:-} ]]; then
+  echo "Email:    $email"
+  echo "Password: $password"
+  echo "Save this password now. It is not stored anywhere and is not shown again."
+fi

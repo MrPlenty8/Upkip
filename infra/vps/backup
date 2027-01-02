@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Encrypted copy of the order app's database and uploaded files. Keeps 30 days.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+home=${UPKIP_HOME:-/opt/upkip-orders}
+export UPKIP_ENV=$home/orders.env
+dc=(docker compose -f "$here/compose.yaml")
+umask 077
+mkdir -p "$home/backups"
+key=$home/backup.key
+test -s "$key" || openssl rand -hex 32 >"$key"
+name=$home/backups/$(date -u +%Y%m%dT%H%M%SZ)
+lock() { gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$key" "$@"; }
+trap 'rm -f "$name".*.part' EXIT
+# Database first: files are written before their rows, so every row in the dump has its file.
+"${dc[@]}" exec -T postgres pg_dump -U fulfillment -Fc fulfillment | lock --symmetric --cipher-algo AES256 -o "$name.database.part"
+"${dc[@]}" run --rm -T --no-deps api tar -C /data -cf - . | lock --symmetric --cipher-algo AES256 -o "$name.files.part"
+lock --decrypt "$name.database.part" | "${dc[@]}" exec -T postgres pg_restore --list >/dev/null
+lock --decrypt "$name.files.part" | tar -tf - >/dev/null
+mv "$name.database.part" "$name.database.gpg"
+mv "$name.files.part" "$name.files.gpg"
+find "$home/backups" -type f -name '*.gpg' -mtime +30 -delete
+echo "Backed up to $name"
