@@ -10,7 +10,9 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     SECRET_KEY: ${SECRET_KEY:-replace-before-use}
     WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-webhook-secret}
-    PUBLIC_BASE_URL: http://localhost:3000
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+    EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}
+    WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-fake}
     STORAGE_DIR: /data/uploads
     OUTREACH_INTAKE_URL: ${OUTREACH_INTAKE_URL:-}
     INTAKE_SECRET: ${INTAKE_SECRET:-}

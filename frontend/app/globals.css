@@ -111,6 +111,11 @@ td input { min-width: 6rem; }
 .thread .body { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; }
 .pre { white-space: pre-wrap; }
 
+.seller { display: grid; gap: 0.15rem; margin: 0 0 1.5rem; font-style: normal; }
+.driver-steps { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.driver-steps .action { display: grid; }
+.driver-steps button { width: 100%; min-height: 3.75rem; font-size: 1.15rem; }
+
 /* Route line */
 .route { list-style: none; display: flex; padding: 0; margin: 0 0 2.25rem; }
 .route li { flex: 1; position: relative; padding: 2rem 0.5rem 0 0; color: var(--muted); font-size: 0.95rem; }
@@ -216,6 +221,14 @@ td input { min-width: 6rem; }
   padding: 28px clamp(16px, 4vw, 40px) 32px; border-radius: 26px; background: #fff; box-shadow: var(--card);
 }
 .public .facts, .public .section { margin-bottom: 24px; }
+.public .seller { justify-items: center; text-align: center; }
+.public .page-title p { flex-basis: 100%; margin-top: 0; }
+/* Eight steps do not fit side by side in this narrow column. */
+.public .route { flex-direction: column; margin-bottom: 0; }
+.public .route li { padding: 0 0 1.1rem 2.2rem; }
+.public .route li::before { left: 0.4rem; right: auto; top: 0.6rem; bottom: -0.6rem; width: 6px; height: auto; }
+.public .route li:last-child { padding-bottom: 0; }
+.public .route li:last-child::before { display: none; }
 .public main > .form { max-width: 480px; margin: 0 auto; }
 .public .card { max-width: none; text-align: center; }
 .public .request-form { gap: 24px; }
@@ -266,4 +279,11 @@ td input { min-width: 6rem; }
   .line-item .row > :first-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-@media print { .side, button, .reveal, .back { display: none; } .shell { display: block; } }
+@media print {
+  .side, .tabs, button, .reveal, .back, .public-head, .public > footer, .notice.warn { display: none; }
+  .shell { display: block; }
+  .public { background: #fff; }
+  .public .page-head { padding: 0; color: var(--ink); text-align: left; }
+  .public .page-head::before { display: none; }
+  .public .facts, .public .section { padding: 0; box-shadow: none; }
+}

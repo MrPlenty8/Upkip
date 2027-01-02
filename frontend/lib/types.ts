@@ -5,10 +5,21 @@ export type RfqItem = { id: string; line_no: number; description: string; quanti
 
 export type Session = {
   id: string; name: string; email: string; phone: string | null; preferred_channel: string; role: string;
-  organization: { id: string; name: string }; is_staff: boolean; permissions: string[]; consents: Record<string, boolean>;
+  organization: { id: string; name: string }; is_staff: boolean; permissions: string[]; consents: Record<string, boolean>; outreach_url: string;
 };
 
+export type Seller = { company_name: string; address: string; email: string; phone: string; registration_number: string; vat_number: string; bank_details?: string };
+export type TrackedShipment = {
+  id: string; ref: string; carrier: string; tracking_number: string | null; status_label: string; expected_date: string | null;
+  events: { status_label: string; occurred_at: string; location: string }[];
+};
+export type QuoteDraft = {
+  fulfillment_mode: "owned" | "procure"; currency: string; valid_until: string; expected_delivery: string | null; assumptions: string;
+  internal_notes: string; freight_cost: string; freight_price: string; markup_pct: string;
+  lines: { description: string; quantity: string; unit: string; unit_price: string | null; unit_cost: string | null; cost_currency: string; fx_rate: string; supplier_request_id: string | null; inventory_item_id: string | null; source: string }[];
+};
 export type CustomerQuote = {
+  seller: Seller; tracking_code: string | null;
   id: string; ref: string; version: number; status: string; status_label: string; currency: string; total: string;
   valid_until: string; expected_delivery: string | null; rfq_id: string; rfq_ref: string; company_name: string; freight: string;
   terms: string; tax_note: string; can_decide: boolean; order: { id: string; ref: string } | null; lines: PricedLine[];
@@ -43,12 +54,13 @@ export type Task = {
 export type StaffOrder = {
   id: string; ref: string; customer: string; status: string; customer_status: string; fulfillment_mode: string; priority: string;
   promised_date: string | null; owner: string | null; summary: string; rfq_id: string; delivery_address: string; po_number: string;
-  currency: string | null; total: string | null;
+  currency: string | null; total: string | null; tracking_code: string; tracking_url: string;
+  tickets: { id: string; ref: string; subject: string; status: string; messages: number }[];
   lines: { id: string; line_no: number; description: string; quantity: string; unit: string; reserved: string; picked: string; packed: string; shipped: string; stock: { id: string; sku: string; location: string } | null }[];
   tasks: Task[];
   purchase_orders: { id: string; ref: string; status: string; expected_date: string; supplier: string | null; currency: string | null; lines: { id: string; order_line_id: string; description: string; unit: string; quantity: string; received: string; unit_cost: string | null }[] }[];
-  packages: { id: string; ref: string; status: string; weight_kg: string; length_cm: string; width_cm: string; height_cm: string; packed_by: string; checked_by: string | null; quality_note: string; lines: { order_line_id: string; description: string; quantity: string }[]; documents: Doc[] }[];
-  shipments: { id: string; ref: string; carrier: string; tracking_number: string | null; status: string; expected_date: string | null; tracking: { status: string; occurred_at: string; location: string; internal_note: string; source: string }[]; documents: Doc[] }[];
+  packages: { id: string; ref: string; status: string; weight_kg: string | null; length_cm: string | null; width_cm: string | null; height_cm: string | null; packed_by: string; checked_by: string | null; quality_note: string; lines: { order_line_id: string; description: string; quantity: string }[]; documents: Doc[] }[];
+  shipments: { id: string; ref: string; carrier: string; tracking_number: string | null; status: string; expected_date: string | null; received_by: string; driver: { name: string; phone: string | null; url: string | null } | null; tracking: { status: string; occurred_at: string; location: string; internal_note: string; source: string }[]; documents: Doc[] }[];
   exceptions: { id: string; ref: string; kind: string; status: string; severity: string; next_action: string }[];
   events: { at: string; text: string; customer_text: string | null; actor: string }[];
   documents: Doc[]; invoices: { id: string; ref: string; status: string }[];
@@ -66,6 +78,6 @@ export type Member = { id: string; name: string; email: string; role: string; is
 export type Invoice = {
   id: string; ref: string; status: string; currency: string; total: string; due_date: string; issued_at: string | null; paid_at: string | null;
   order: { id: string; ref: string }; customer?: string; company_name: string; paid_amount: string; outstanding: string; tax_note: string;
-  po_number: string; freight: string; payment_url: string | null; lines: PricedLine[];
+  po_number: string; freight: string; payment_url: string | null; lines: PricedLine[]; seller: Seller;
   payments?: { at: string; source: string; reference: string; amount: string; currency: string; status: string; note: string }[];
 };

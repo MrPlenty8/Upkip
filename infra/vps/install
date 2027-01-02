@@ -44,20 +44,56 @@ POSTGRES_USER=fulfillment
 POSTGRES_PASSWORD=$db
 DATABASE_URL=postgresql+psycopg://fulfillment:$db@postgres:5432/fulfillment
 
-# Email to customers. Change to smtp and fill these in, then run install again.
-EMAIL_PROVIDER=disabled
+# Email to customers. "manual" lists ready-written messages for a person to send.
+# Change to smtp and fill these in to send automatically, then run install again.
+EMAIL_PROVIDER=manual
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USERNAME=
 SMTP_PASSWORD=
 EMAIL_FROM=Upkip <team@upkip.co.za>
+
+# WhatsApp works the same way. Change to cloud and fill these in from your Meta account (see README.md).
+WHATSAPP_PROVIDER=manual
+WHATSAPP_PHONE_ID=
+WHATSAPP_TOKEN=
+WHATSAPP_APP_SECRET=
+WHATSAPP_VERIFY_TOKEN=$(openssl rand -hex 16)
 # Not written yet.
 SMS_PROVIDER=disabled
-WHATSAPP_PROVIDER=disabled
 PAYMENT_PROVIDER=disabled
 ENV
   mv "$UPKIP_ENV.part" "$UPKIP_ENV"
 fi
+
+# Outreach holds the key it shares with the website. Use the same one here, without showing it.
+outreach=$(for id in $(docker ps -q --filter label=com.docker.compose.service=app); do
+  ! docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$id" | grep -q '^OUTREACH_DB=' || echo "$id"
+done)
+shared=
+if [[ $(grep -c . <<<"$outreach") = 1 ]]; then
+  shared=$(docker exec -i "$outreach" python - 2>/dev/null <<'PY' || true
+import os, sqlite3
+from cryptography.fernet import Fernet
+key = os.getenv("INTAKE_SECRET", "")
+if not key:
+    row = sqlite3.connect(f"file:{os.environ['OUTREACH_DB']}?mode=ro", uri=True).execute("SELECT sealed FROM intake_key WHERE id=1").fetchone()
+    key = Fernet(os.environ["FACTOR_KEY"].encode()).decrypt(row[0]).decode() if row else ""
+print(key)
+PY
+  )
+fi
+if [[ $shared =~ ^[[:graph:]]{32,}$ ]]; then
+  { grep -vE '^(OUTREACH_INTAKE_URL|INTAKE_SECRET)=' "$UPKIP_ENV"
+    printf 'OUTREACH_INTAKE_URL=%s\nINTAKE_SECRET=%s\n' "${UPKIP_OUTREACH_URL:-https://outreach.2-25-240-90.sslip.io/intake/requests}" "$shared"; } >"$UPKIP_ENV.part"
+  mv "$UPKIP_ENV.part" "$UPKIP_ENV"
+  connected=yes
+elif grep -q '^INTAKE_SECRET=.' "$UPKIP_ENV"; then
+  connected=yes
+fi
+unset shared
+
+chmod 600 "$UPKIP_ENV"
 
 "${dc[@]}" build --pull
 [[ -z $("${dc[@]}" ps -q postgres) ]] || "$here/backup"
@@ -103,6 +139,11 @@ fi
 
 echo
 echo "The order app is running at https://$host (the certificate can take a minute the first time)."
+if [[ -n ${connected:-} ]]; then
+  echo "Website enquiries are accepted at https://$host/intake/requests"
+else
+  echo "Website enquiries are not connected: create the Upkip key in Outreach under Connections, then run this again."
+fi
 if [[ -n ${password:-} ]]; then
   echo "Email:    $email"
   echo "Password: $password"

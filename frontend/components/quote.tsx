@@ -4,6 +4,7 @@ import Link from "next/link";
 import { upload } from "@/lib/api";
 import { date, money, quantity } from "@/lib/format";
 import type { CustomerQuote, PricedLine } from "@/lib/types";
+import { SellerBlock } from "./seller";
 import { ActionForm, Facts, PageHead, Reveal, Section, Status, Table } from "./ui";
 
 export function PriceTable({ lines, freight, total, currency, note }: { lines: PricedLine[]; freight: string; total: string; currency: string; note: string }) {
@@ -37,9 +38,10 @@ export function QuoteView({ quote, path, viaLink, canDecide, onChange, back }: {
       <PageHead title={`Quote ${quote.ref}`} back={back}><Status value={quote.status} text={quote.status_label} /></PageHead>
       {quote.order && (
         <div className="notice good" role="status">
-          <p>You approved this quote. Your order is {viaLink ? <strong>{quote.order.ref}</strong> : <Link href={`/portal/orders/${quote.order.id}`}>{quote.order.ref}</Link>}.</p>
+          <p>You approved this quote. Your order is {viaLink ? <strong>{quote.order.ref}</strong> : <Link href={`/portal/orders/${quote.order.id}`}>{quote.order.ref}</Link>}.{viaLink && <> <Link href={`/t/${quote.tracking_code}`}>Follow your order</Link></>}</p>
         </div>
       )}
+      <SellerBlock seller={quote.seller} />
       <Facts items={[["Prepared for", quote.company_name], ["Request", quote.rfq_ref], ["Valid until", date(quote.valid_until)], ["Expected delivery", date(quote.expected_delivery)]]} />
       <Section title="Prices"><PriceTable lines={quote.lines} freight={quote.freight} total={quote.total} currency={quote.currency} note={quote.tax_note} /></Section>
       {quote.terms && <Section title="Terms"><p className="pre">{quote.terms}</p></Section>}

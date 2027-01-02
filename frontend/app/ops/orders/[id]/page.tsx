@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { CARRIED_BY, carriedBy } from "@/components/carried-by";
 import { useSession } from "@/components/session";
-import { ActionButton, ActionForm, Documents, Facts, type FieldDef, Loaded, PageHead, Reveal, Section, Status, Table, useApi } from "@/components/ui";
+import { ActionButton, ActionForm, CopyButton, Documents, Facts, type FieldDef, Loaded, PageHead, Reveal, Section, Status, Table, useApi } from "@/components/ui";
 import { call, post, upload } from "@/lib/api";
 import { date, dateTime, isoDay, label, money, quantity } from "@/lib/format";
 import type { StaffOrder, Supplier, SupplierRequest } from "@/lib/types";
@@ -95,7 +96,7 @@ function Warehouse({ o, set }: Props) {
         {o.packages.map((p) => (
           <div key={p.id} style={{ marginBottom: "1.25rem" }}>
             <h3>{p.ref} <Status value={p.status} /></h3>
-            <p>{p.lines.map((l) => `${quantity(l.quantity)} ${l.description}`).join(", ")}. {quantity(p.weight_kg)} kg, {quantity(p.length_cm)} by {quantity(p.width_cm)} by {quantity(p.height_cm)} cm. Packed by {p.packed_by}{p.checked_by && `, checked by ${p.checked_by}`}.</p>
+            <p>{p.lines.map((l) => `${quantity(l.quantity)} ${l.description}`).join(", ")}. {p.weight_kg && `${quantity(p.weight_kg)} kg. `}{p.length_cm && p.width_cm && p.height_cm && `${quantity(p.length_cm)} by ${quantity(p.width_cm)} by ${quantity(p.height_cm)} cm. `}Packed by {p.packed_by}{p.checked_by && `, checked by ${p.checked_by}`}.</p>
             {p.quality_note && <p>{p.quality_note}</p>}
             {p.documents.length > 0 && <Documents items={p.documents} base="ops" />}
             {work && p.status === "packed" && (
@@ -115,11 +116,47 @@ function Warehouse({ o, set }: Props) {
         {can("shipment.manage") && ready.length > 0 && (
           <Reveal title="Dispatch packages">
             <ActionForm submit="Dispatch"
-              fields={[...ready.map((p): FieldDef => ({ name: p.id, label: p.ref, type: "checkbox", value: true })), { name: "carrier", label: "Carrier or driver", required: true }, { name: "tracking_number", label: "Tracking number" }, { name: "expected_date", label: "Expected delivery", type: "date", min: isoDay(0) }]}
-              onSubmit={async (v) => set(await post(`/ops/orders/${o.id}/shipments`, { package_ids: ready.filter((p) => v[p.id]).map((p) => p.id), carrier: v.carrier, tracking_number: v.tracking_number || null, expected_date: v.expected_date || null }))} />
+              fields={[...ready.map((p): FieldDef => ({ name: p.id, label: p.ref, type: "checkbox", value: true })), ...CARRIED_BY]}
+              onSubmit={async (v) => set(await post(`/ops/orders/${o.id}/shipments`, { package_ids: ready.filter((p) => v[p.id]).map((p) => p.id), ...carriedBy(v) }))} />
           </Reveal>
         )}
       </Section>
+    </>
+  );
+}
+
+/** For a small team: everything from receiving to dispatch in one go. */
+function SendEverything({ o, set }: Props) {
+  const { can } = useSession();
+  if (!can("shipment.manage") || o.status !== "open" || o.lines.every((l) => n(l.shipped) >= n(l.quantity))) return null;
+  return (
+    <Reveal title="Send everything now">
+      <p>Use this when all the goods are with you and ready to go. It records receiving, picking, packing, checking and dispatch in one step, and tells the customer.</p>
+      <ActionForm submit="Send everything" done="Sent" fields={[...CARRIED_BY, { name: "weight_kg", label: "Total weight in kg", type: "number", min: "0" }]}
+        onSubmit={async (v) => set(await post(`/ops/orders/${o.id}/send-everything`, { ...carriedBy(v), weight_kg: v.weight_kg || null }))} />
+    </Reveal>
+  );
+}
+
+function Driver({ o, s, set }: Props & { s: StaffOrder["shipments"][number] }) {
+  const d = s.driver;
+  const text = d?.url ? `Hello ${d.name}, this is your delivery ${s.ref} for order ${o.ref}. Open this link to see the address and update the customer: ${d.url}` : "";
+  return (
+    <>
+      {d && <p>Driver: {d.name}{d.phone && `, ${d.phone}`}. {d.url ? "The private link below is only for this delivery." : "The private link is switched off."}</p>}
+      {d?.url && (
+        <div className="actions" style={{ marginBottom: "0.75rem" }}>
+          <a className="button" target="_blank" rel="noreferrer" href={`https://wa.me/${(d.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`}>Send link to driver on WhatsApp</a>
+          <CopyButton text={d.url}>Copy driver link</CopyButton>
+          <ActionButton quiet action={async () => set(await post(`/ops/shipments/${s.id}/driver/stop`))}>Switch off link</ActionButton>
+        </div>
+      )}
+      {s.status !== "delivered" && (
+        <Reveal title={d ? "Change the driver" : "Give this to our own driver"}>
+          <ActionForm submit="Save driver" fields={[{ name: "driver_name", label: "Driver's name", required: true }, { name: "driver_phone", label: "Driver's phone", type: "tel", hint: "With country code, for example +27 82 123 4567." }]}
+            onSubmit={async (v) => set(await post(`/ops/shipments/${s.id}/driver`, { driver_name: v.driver_name, driver_phone: v.driver_phone || null }))} />
+        </Reveal>
+      )}
     </>
   );
 }
@@ -132,7 +169,8 @@ function Shipments({ o, set }: Props) {
       {o.shipments.map((s) => (
         <div key={s.id} style={{ marginBottom: "1.25rem" }}>
           <h3>{s.ref} <Status value={s.status} /></h3>
-          <p>{s.carrier}, {s.tracking_number ? `tracking number ${s.tracking_number}` : <span className="overdue">no tracking number</span>}{s.expected_date && `, expected ${date(s.expected_date)}`}</p>
+          <p>{s.carrier}, {s.tracking_number ? `tracking number ${s.tracking_number}` : <span className="overdue">no tracking number</span>}{s.expected_date && `, expected ${date(s.expected_date)}`}{s.received_by && `, received by ${s.received_by}`}</p>
+          {can("shipment.manage") && <Driver o={o} s={s} set={set} />}
           <Table caption={`Tracking for ${s.ref}`} head={["When", "Status", "Place", "Internal note"]} empty="" rows={s.tracking.map((e) => [dateTime(e.occurred_at), label(e.status), e.location || "Not given", e.internal_note || "None"])} />
           <Documents items={s.documents} base="ops" />
           {can("shipment.manage") && (
@@ -164,6 +202,12 @@ export default function OrderDetail() {
             <Table caption="Active tasks" head={["Task", "Status", "Who", "Due", "Next action"]} empty={o.status === "open" ? "No active tasks." : "This order has no open work."}
               rows={active.map((t) => [label(t.kind), <Status key="s" value={t.status} />, t.assignee ?? label(t.owner_role), <span key="d" className={t.overdue ? "overdue" : ""}>{dateTime(t.due_at)}</span>, t.next_action])} />
             {o.exceptions.filter((e) => e.status === "open").map((e) => <p key={e.id} className="notice bad"><Link href="/ops/exceptions">{e.ref}</Link>: {label(e.kind)}. {e.next_action}.</p>)}
+            <SendEverything {...props} />
+          </Section>
+          <Section title="Customer">
+            <p>Tracking page: <a href={o.tracking_url} target="_blank" rel="noreferrer">{o.tracking_code}</a>. It works without a login and shows no prices. <CopyButton text={o.tracking_url}>Copy tracking link</CopyButton></p>
+            <Table caption="Tickets for this order" head={["Ticket", "About", "Status", "Messages"]} empty="No ticket yet."
+              rows={o.tickets.map((t) => [<Link key="t" href={`/ops/tickets/${t.id}`}>{t.ref}</Link>, t.subject, <Status key="s" value={t.status} text={t.status === "following" ? "Nothing open" : undefined} />, t.messages])} />
           </Section>
           {o.fulfillment_mode === "procure" && <Purchasing {...props} />}
           <Warehouse {...props} />

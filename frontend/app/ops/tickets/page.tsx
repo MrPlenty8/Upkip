@@ -16,7 +16,7 @@ export default function Tickets() {
   const orgs = useApi<Org[]>(can("ticket.work") && can("customer.view") ? "/ops/customers" : null);
   return (
     <>
-      <PageHead title="Tickets"><Filter value={show} onChange={setShow} options={["active", "mine", "waiting_customer", "resolved"]} /></PageHead>
+      <PageHead title="Tickets"><Filter value={show} onChange={setShow} options={["active", "mine", "waiting_customer", ["following", "Orders with nothing open"], "resolved"]} /></PageHead>
       <Loaded state={state}>{(rows) => (
         <Table caption="Ticket queue" head={["Ticket", "Subject", "Customer", "Priority", "Owner", "Deadline", "Next action"]} empty="No tickets here."
           rows={rows.map((t) => [<Link key="l" href={`/ops/tickets/${t.id}`}>{t.ref}</Link>, t.subject, t.customer, <Status key="p" value={t.priority === "normal" || t.priority === "low" ? "info" : t.priority} text={label(t.priority)} />, t.assignee ?? "Nobody",

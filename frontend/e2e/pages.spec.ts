@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { checkAccessible, noSidewaysScroll, signIn } from "./helpers";
 
-const PUBLIC = ["/", "/request", "/login", "/forgot-password"];
+const PUBLIC = ["/", "/request", "/login", "/forgot-password", "/track"];
 const PORTAL = ["/portal", "/portal/requests", "/portal/requests/new", "/portal/quotes", "/portal/orders", "/portal/tickets", "/portal/invoices", "/portal/settings"];
-const OPS = ["", "/rfqs", "/quotes", "/orders", "/tasks", "/inventory", "/suppliers", "/tickets", "/inbox", "/exceptions", "/returns", "/invoices", "/customers", "/failures", "/audit", "/staff"].map((p) => `/ops${p}`);
+const OPS = ["", "/rfqs", "/quotes", "/orders", "/tasks", "/inventory", "/suppliers", "/tickets", "/inbox", "/exceptions", "/returns", "/invoices", "/customers", "/failures", "/audit", "/staff", "/outbox", "/business"].map((p) => `/ops${p}`);
 
 for (const [name, email, paths] of [["public", null, PUBLIC], ["portal", "client@demo-mining.example", PORTAL], ["staff", "admin@upkip.example", OPS]] as const)
   test(`${name} pages are accessible and fit a phone`, async ({ browser, page }) => {

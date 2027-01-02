@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PublicHead } from "@/components/public";
 
 const STEPS: [string, string][] = [
@@ -34,7 +35,7 @@ export default function Home() {
           </ol>
         </section>
       </main>
-      <footer className="foot"><p>Quotes are free. You pay nothing on this site: an invoice follows only after you approve a quote.</p></footer>
+      <footer className="foot"><p>Quotes are free. You pay nothing on this site: an invoice follows only after you approve a quote. Already ordered? <Link href="/track">Track your order</Link>.</p></footer>
     </>
   );
 }

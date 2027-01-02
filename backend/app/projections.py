@@ -57,6 +57,7 @@ QUOTE_STATUS = {
     "revision_requested": "Revision requested", "expired": "Expired", "superseded": "Replaced by a newer version",
 }
 TAX_NOTE = "Prices exclude tax. Tax treatment will be confirmed on your invoice."
+INVOICE_TAX_NOTE = "Prices exclude tax. This is a pro forma invoice, not a tax invoice."
 
 
 def quote_row(v: QuoteVersion) -> dict:
@@ -213,7 +214,7 @@ def invoice_row(i: Invoice) -> dict:
 def invoice_detail(i: Invoice) -> dict:
     paid = paid_amount(i)
     return invoice_row(i) | {
-        "seller": seller(object_session(i), bank=True), "company_name": i.org.name, "paid_amount": paid, "outstanding": i.total - paid, "tax_note": TAX_NOTE,
+        "seller": seller(object_session(i), bank=True), "company_name": i.org.name, "paid_amount": paid, "outstanding": i.total - paid, "tax_note": INVOICE_TAX_NOTE,
         "po_number": i.order.po_number, "freight": i.order.freight_price,
         "payment_url": i.links[-1].url if i.links and i.status == "issued" and not paid else None,
         "lines": [

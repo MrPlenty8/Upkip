@@ -20,7 +20,11 @@ const config = {
   poweredByHeader: false,
   // The browser only talks to this origin, so the session cookie stays first party.
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${api}/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${api}/:path*` },
+      // The public website sends enquiries to this exact address.
+      { source: "/intake/requests", destination: `${api}/webhooks/website` },
+    ];
   },
   async headers() {
     return [
