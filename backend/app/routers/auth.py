@@ -56,6 +56,7 @@ def _profile(db, me) -> dict:
         "preferred_channel": user.preferred_channel, "role": me.role,
         "organization": {"id": me.org.id, "name": me.org.name},
         "is_staff": me.is_staff, "permissions": sorted(me.permissions),
+        "outreach_url": get_settings().outreach_url if me.is_staff else "",
         "consents": {
             c: consent_status(db, c, a) == "opted_in" if (a := user.email if c == "email" else user.phone) else False
             for c in CHANNELS

@@ -13,10 +13,11 @@ class Rfq(Row, Base):
     # Empty until staff confirm which customer sent a public request.
     org_id: Mapped[Id | None] = fk("organizations")
     idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True)
-    source: Mapped[Short]  # public | portal
+    source: Mapped[Short]  # public | portal | website
+    content_hash: Mapped[str | None] = mapped_column(String(64))  # website only: spots a reused id
     company_name: Mapped[Name]
     contact_name: Mapped[Name]
-    contact_email: Mapped[str] = mapped_column(String(254), index=True)
+    contact_email: Mapped[str] = mapped_column(String(254), index=True)  # empty when only a phone was given
     contact_phone: Mapped[str | None] = mapped_column(String(20))
     preferred_channel: Mapped[Short] = mapped_column(default="email")
     destination_country: Mapped[str] = mapped_column(String(80))

@@ -34,12 +34,12 @@ def consent_status(db: Session, channel: str, address: str) -> str | None:
 def set_consent(db: Session, channel: str, address: str, status: str, source: str) -> str:
     """Record an opt-in or opt-out and its history.
 
-    An anonymous form cannot undo an opt-out: only the person can, by signing in
+    A form or a staff member cannot undo an opt-out: only the person can, by signing in
     or by sending START from that address.
     """
     address = normalize_address(channel, address)
     current = consent_status(db, channel, address)
-    if current == "opted_out" and status == "opted_in" and source == "rfq_form":
+    if current == "opted_out" and status == "opted_in" and source in ("rfq_form", "staff"):
         return current
     if current != status:
         t = now()

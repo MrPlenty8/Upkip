@@ -21,7 +21,8 @@ class Ticket(Row, Base):
     category: Mapped[Short]
     priority: Mapped[Short]
     subject: Mapped[Name]
-    status: Mapped[Short] = mapped_column(default="open", index=True)  # open | waiting_customer | resolved
+    status: Mapped[Short] = mapped_column(default="open", index=True)
+    # following (goes with an order, nobody waits for an answer) | open | waiting_customer | resolved
     assignee_id: Mapped[Id | None] = fk("users")
     first_response_due: Mapped[datetime]
     first_responded_at: Mapped[datetime | None]

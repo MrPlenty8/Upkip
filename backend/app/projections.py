@@ -4,15 +4,17 @@ Never pass a model through as-is here. Suppliers, costs, margins, internal notes
 staff-only states must not appear in this module's output.
 """
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
-from app.models.fulfillment import Order
+from app.models.fulfillment import Order, Shipment
 from app.models.quoting import QuoteVersion
 from app.models.rfq import Rfq
 from app.models.support import Invoice, ReturnRequest, Ticket
 from app.services.billing import paid_amount
+from app.services.business import seller
 from app.services.documents import documents_for
 from app.services.fulfillment import MILESTONES, customer_status
+from app.services.rfqs import place
 from app.services.tickets import about as ticket_about
 
 RFQ_STATUS = {
@@ -25,7 +27,7 @@ def rfq_row(rfq: Rfq) -> dict:
     return {
         "id": rfq.id, "ref": rfq.ref, "status": rfq.status, "status_label": RFQ_STATUS[rfq.status],
         "created_at": rfq.created_at, "required_date": rfq.required_date,
-        "destination": f"{rfq.destination_city}, {rfq.destination_country}",
+        "destination": place(rfq.destination_city, rfq.destination_country),
         "summary": rfq.items[0].description, "item_count": len(rfq.items),
     }
 
@@ -68,6 +70,7 @@ def quote_row(v: QuoteVersion) -> dict:
 
 def quote_detail(v: QuoteVersion, order=None) -> dict:
     return quote_row(v) | {
+        "seller": seller(object_session(v)), "tracking_code": order.tracking_code if order else None,
         "company_name": v.quote.org.name, "freight": v.freight_price, "terms": v.assumptions, "tax_note": TAX_NOTE,
         "can_decide": v.status == "sent",
         "order": {"id": order.id, "ref": order.ref} if order else None,
@@ -85,6 +88,7 @@ def order_row(o: Order) -> dict:
     return {
         "id": o.id, "ref": o.ref, "status_label": customer_status(o), "created_at": o.created_at,
         "promised_date": o.promised_date, "currency": o.currency, "total": o.total, "po_number": o.po_number,
+        "tracking_code": o.tracking_code,
         "summary": o.lines[0].description, "item_count": len(o.lines),
     }
 
@@ -94,6 +98,7 @@ def shipment_out(s) -> dict:
         "id": s.id, "ref": s.ref, "carrier": s.carrier, "tracking_number": s.tracking_number,
         "status_label": {"exception": "Delivery problem"}.get(s.status, s.status.replace("_", " ").capitalize()),
         "dispatched_at": s.dispatched_at, "expected_date": s.expected_date, "delivered_at": s.delivered_at,
+        "received_by": s.received_by,
         "packages": [{"id": p.id, "ref": p.ref, "weight_kg": p.weight_kg} for p in s.packages],
         "events": [
             {"status_label": {"exception": "Delivery problem"}.get(e.status, e.status.replace("_", " ").capitalize()),
@@ -129,9 +134,50 @@ def order_detail(db: Session, o: Order, returns: list[ReturnRequest], returnable
     }
 
 
+# Public tracking and drivers
+
+def tracking_view(o: Order) -> dict:
+    """What anyone holding the tracking code sees: no prices, names, address or documents."""
+    status = customer_status(o)
+    return {
+        "ref": o.ref, "tracking_code": o.tracking_code, "status_label": status,
+        "milestones": MILESTONES, "milestone": MILESTONES.index(status) if status in MILESTONES else None,
+        "promised_date": o.promised_date,
+        "lines": [{"description": li.description, "quantity": li.quantity, "unit": li.unit} for li in o.lines],
+        "shipments": [
+            {k: v for k, v in shipment_out(s).items()
+             if k in ("id", "ref", "carrier", "tracking_number", "status_label", "expected_date", "events")}
+            for s in o.shipments
+        ],
+    }
+
+
+def driver_view(s: Shipment, rfq: Rfq) -> dict:
+    """What a driver needs for one delivery. Contact details go once the goods are delivered."""
+    done = s.status == "delivered"
+    return {
+        "ref": s.ref, "order_ref": s.order.ref, "driver": s.driver_name, "status": s.status, "delivered": done,
+        "received_by": s.received_by if done else "", "expected_date": s.expected_date,
+        "address": "" if done else s.order.delivery_address, "contact_name": "" if done else rfq.contact_name,
+        "contact_phone": None if done else rfq.contact_phone,
+        "packages": [{"ref": p.ref, "weight_kg": p.weight_kg} for p in s.packages],
+        "lines": [{"description": li.order_line.description, "quantity": li.quantity, "unit": li.order_line.unit}
+                  for p in s.packages for li in p.lines],
+        "events": [{"status": e.status, "occurred_at": e.occurred_at, "location": e.location} for e in reversed(s.tracking)],
+    }
+
+
+def conversation(title: str, status_label: str, messages, can_reply: bool) -> dict:
+    return {
+        "title": title, "status_label": status_label, "can_reply": can_reply,
+        "messages": [{"id": m.id, "body": m.body, "from_customer": m.from_customer, "created_at": m.created_at,
+                      "author": m.author_name if m.from_customer else "Upkip team"} for m in messages if not m.internal],
+    }
+
+
 # Tickets
 
-TICKET_STATUS = {"open": "Open", "waiting_customer": "Waiting for you", "resolved": "Resolved"}
+TICKET_STATUS = {"following": "Nothing open", "open": "Open", "waiting_customer": "Waiting for you", "resolved": "Resolved"}
 
 
 def ticket_row(t: Ticket) -> dict:
@@ -167,7 +213,7 @@ def invoice_row(i: Invoice) -> dict:
 def invoice_detail(i: Invoice) -> dict:
     paid = paid_amount(i)
     return invoice_row(i) | {
-        "company_name": i.org.name, "paid_amount": paid, "outstanding": i.total - paid, "tax_note": TAX_NOTE,
+        "seller": seller(object_session(i), bank=True), "company_name": i.org.name, "paid_amount": paid, "outstanding": i.total - paid, "tax_note": TAX_NOTE,
         "po_number": i.order.po_number, "freight": i.order.freight_price,
         "payment_url": i.links[-1].url if i.links and i.status == "issued" and not paid else None,
         "lines": [

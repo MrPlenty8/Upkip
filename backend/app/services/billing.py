@@ -17,6 +17,7 @@ from app.providers import PermanentError
 from app.providers.payments import payment_provider
 from app.refs import next_ref
 from app.services import automation
+from app.services.customers import way_in
 from app.services.exceptions import open_exception
 from app.services.fulfillment import contact_for
 from app.services.notify import notify
@@ -36,7 +37,7 @@ def create(db: Session, me: Principal, order: Order, due_date: date) -> Invoice:
     return invoice
 
 
-def issue(db: Session, me: Principal, invoice: Invoice) -> None:
+def issue(db: Session, me: Principal | str, invoice: Invoice) -> None:
     if invoice.status != "draft":
         raise Conflict("Only a draft can be issued.")
     invoice.status, invoice.issued_at = "issued", now()
@@ -44,8 +45,9 @@ def issue(db: Session, me: Principal, invoice: Invoice) -> None:
     if payment_provider():
         jobs.enqueue(db, "create_payment_link", {"invoice_id": str(invoice.id)}, owner_role="admin",
                      dedupe_key=f"paylink:{invoice.id}")
-    notify(db, "invoice_issued", contact_for(db, invoice.order), invoice, org_id=invoice.org_id, ref=invoice.ref,
-           path=f"/portal/invoices/{invoice.id}")
+    contact = contact_for(db, invoice.order)
+    notify(db, "invoice_issued", contact, invoice, org_id=invoice.org_id, ref=invoice.ref,
+           **way_in(db, invoice.org_id, contact.email, f"/portal/invoices/{invoice.id}", "invoice", invoice.id))
 
 
 @jobs.handler("create_payment_link")
@@ -71,6 +73,18 @@ def void(db: Session, me: Principal, invoice: Invoice, reason: str) -> None:
         raise Conflict("An invoice with payments cannot be voided.")
     invoice.status = "void"
     audit.record(db, me, "invoice.voided", invoice, reason=reason)
+
+
+def order_cancelled(db: Session, me: Principal, order: Order) -> None:
+    """Nobody should pay for a cancelled order. Money already received needs a person."""
+    invoice = db.scalar(select(Invoice).where(Invoice.order_id == order.id, Invoice.status != "void"))
+    if invoice is None:
+        return
+    if invoice.status == "paid" or paid_amount(invoice):
+        jobs.alert(db, "refund_needed", f"{order.ref} was cancelled after a payment on {invoice.ref}", invoice,
+                   owner_role="admin", severity="high")
+    else:
+        void(db, me, invoice, "Order cancelled")
 
 
 def _settle(db: Session, invoice: Invoice, actor: Principal | str) -> None:

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form
 from pydantic import AwareDatetime, Field
-from sqlalchemy import select
+from sqlalchemy import String, cast, func, select
 
 from app import audit, projections
 from app.clock import now
@@ -19,6 +19,7 @@ from app.schemas import Input, NameStr, OptText, Text
 from app.services import documents, exceptions, fulfillment, inbound, returns, tickets
 from app.services.assignment import is_staff_user
 from app.services.privacy import check_customer_text
+from app.services.rfqs import org_of
 
 router = APIRouter(tags=["support"])
 Category = Literal["order_status", "delivery", "damaged_or_wrong_item", "return", "invoice", "quote", "other"]
@@ -105,7 +106,7 @@ def staff_detail(db, t: Ticket) -> dict:
 @router.get("/ops/tickets")
 def list_tickets(db: Db, me: Principal = staff("ticket.view"), status: str = "active", mine: bool = False):
     query = select(Ticket)
-    query = query.where(Ticket.status != "resolved") if status == "active" else query.where(Ticket.status == status)
+    query = query.where(Ticket.status.not_in(tickets.QUIET)) if status == "active" else query.where(Ticket.status == status)
     if mine:
         query = query.where(Ticket.assignee_id == me.user.id)
     rows = [staff_row(t) for t in db.scalars(query.order_by(Ticket.created_at.desc()).limit(300))]
@@ -173,9 +174,13 @@ def inbox(db: Db, _: Principal = staff("message.view"), status: str = "unassigne
     result = []
     for m in rows:
         user = db.scalar(select(User).where((User.email == m.from_address) | (User.phone == m.from_address)))
-        hint = user.memberships[0].org if user and user.memberships else None
+        hint = user.memberships[0].org if user and user.memberships else org_of(
+            db, *((m.from_address, None) if m.channel == "email" else (None, m.from_address)))
+        latest = db.scalar(select(Ticket).join(Order, Ticket.dedupe_key == func.concat("order:", cast(Order.id, String)))
+                           .where(Order.org_id == hint.id).order_by(Order.created_at.desc()).limit(1)) if hint else None
         result.append({"id": m.id, "channel": m.channel, "from": m.from_address, "body": m.body, "reason": m.reason,
                        "created_at": m.created_at,
+                       "possible_ticket": {"ref": latest.ref, "subject": latest.subject} if latest else None,
                        "possible_customer": {"id": hint.id, "name": hint.name} if hint and hint.kind == "customer" else None})
     return result
 

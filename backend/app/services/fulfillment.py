@@ -34,7 +34,8 @@ from app.models.fulfillment import (
 )
 from app.models.quoting import Quote, QuoteVersion, Supplier
 from app.refs import next_ref
-from app.services import automation, exceptions
+from app.services import automation, business, exceptions
+from app.services.customers import has_login
 from app.services.notify import Contact, notify
 from app.services.templates import variables
 
@@ -78,9 +79,16 @@ def contact_for(db: Session, order: Order) -> Contact:
     return Contact.of(user) if user else contact(rfq)
 
 
+def customer_path(db: Session, order: Order) -> str:
+    """Where this customer follows the order: the portal, or the public tracking page without a login."""
+    if has_login(db, order.org_id, contact_for(db, order).email):
+        return f"/portal/orders/{order.id}"
+    return f"/t/{order.tracking_code}"
+
+
 def tell_customer(db: Session, order: Order, event: str, dedupe: str = "", **values) -> None:
     if "link" in variables(event):
-        values["path"] = f"/portal/orders/{order.id}"
+        values["path"] = customer_path(db, order)
     notify(db, event, contact_for(db, order), order, org_id=order.org_id, dedupe=dedupe, ref=order.ref, **values)
 
 
@@ -126,12 +134,15 @@ def block_task(db: Session, order: Order, kind: str, note: str) -> None:
 # Order creation
 
 def create_order(db: Session, quote: Quote, version: QuoteVersion, po_number: str, actor: Principal | str) -> Order:
+    from app.services import tickets  # tickets depend on orders
+    from app.services.rfqs import place
+
     rfq = quote.rfq
     order = Order(
         ref=next_ref(db, "ORD"), org_id=quote.org_id, rfq_id=rfq.id, quote_version_id=version.id,
         fulfillment_mode=version.fulfillment_mode, currency=version.currency, freight_price=version.freight_price,
         total=version.total, po_number=po_number, promised_date=version.expected_delivery, priority=rfq.priority,
-        delivery_address=rfq.delivery_address or f"{rfq.destination_city}, {rfq.destination_country}",
+        delivery_address=rfq.delivery_address or place(rfq.destination_city, rfq.destination_country),
         owner_id=rfq.owner_id,
         lines=[
             OrderLine(line_no=li.line_no, description=li.description, quantity=li.quantity, unit=li.unit,
@@ -144,6 +155,9 @@ def create_order(db: Session, quote: Quote, version: QuoteVersion, po_number: st
     db.flush()
     add_event(db, order, f"Created from {quote.ref} v{version.version}", actor, "Quote approved and order created")
     audit.record(db, actor, "order.created", order, ref=order.ref, quote=quote.ref, version=version.version)
+    tickets.order_ticket(db, order)
+    if business.profile(db).invoice_when == "accepted":
+        automation.queue(db, "draft_invoice", order.id, once=True)
     if order.fulfillment_mode == "owned":
         reserve(db, order, actor)
     else:
@@ -431,17 +445,25 @@ def void_package(db: Session, me: Principal, order: Order, package: Package, rea
 
 def dispatch(
     db: Session, me: Principal, order: Order, package_ids: list[UUID], carrier: str, tracking_number: str | None,
-    expected: date | None,
+    expected: date | None, driver: tuple[str, str | None] | None = None,
 ) -> Shipment:
+    """`driver` is our own driver's name and phone. Their shipment needs no courier number, so it gets one from us."""
+    from app.services import drivers
+
     _must_be_open(order)
     packages = [p for p in order.packages if p.id in set(package_ids)]
     if len(packages) != len(set(package_ids)) or any(p.status != "passed" for p in packages):
         raise Conflict("Only packages of this order that passed the quality check can be dispatched.")
     t = now()
+    if driver and not tracking_number:
+        earlier = len(order.shipments)
+        tracking_number = order.tracking_code + (f"-{earlier + 1}" if earlier else "")
     shipment = Shipment(ref=next_ref(db, "SHP"), order_id=order.id, org_id=order.org_id, carrier=carrier,
                         tracking_number=tracking_number or None, status_at=t, dispatched_at=t, expected_date=expected)
     db.add(shipment)
     db.flush()
+    if driver:
+        drivers.assign(db, me, shipment, *driver)
     items = lock_items(db, [pl.order_line.inventory_item_id for p in packages for pl in p.lines])
     for package in packages:
         package.status, package.shipment_id = "shipped", shipment.id
@@ -468,6 +490,65 @@ def dispatch(
     return shipment
 
 
+def _receive_direct(db: Session, me: Principal, order: Order, line: OrderLine) -> None:
+    """Goods that are here although no purchase order says so. Booked in, then reserved for this order."""
+    missing = line.quantity - line.shipped - line.reserved
+    if line.inventory_item_id is None:
+        item = InventoryItem(sku=f"{order.ref}-{line.line_no}", name=line.description, unit=line.unit,
+                             on_hand=Decimal(0), reserved=Decimal(0))
+        db.add(item)
+        db.flush()
+        line.inventory_item_id = item.id
+    item = lock_items(db, [line.inventory_item_id])[line.inventory_item_id]
+    item.on_hand += missing
+    item.reserved += missing
+    line.reserved += missing
+    move(db, item, "receipt", missing, me, line=line, reason="Received without a purchase order")
+
+
+def send_everything(
+    db: Session, me: Principal, order: Order, carrier: str, tracking_number: str | None, expected: date | None,
+    driver: tuple[str, str | None] | None, weight_kg: Decimal | None,
+) -> Shipment:
+    """Receive, pick, pack, check and dispatch what is left of an order in one step.
+
+    For a small team with all the goods in front of them. Every normal record is still written.
+    """
+    _must_be_open(order)
+    if any(p.status == "failed" for p in order.packages):
+        raise Conflict("A package failed its check. Void and repack it first.")
+    if order.fulfillment_mode == "procure":
+        for po in db.scalars(select(PurchaseOrder).where(PurchaseOrder.order_id == order.id).with_for_update()):
+            if po.status == "sent":
+                left = [(li.id, li.quantity - li.received) for li in po.lines if li.received < li.quantity]
+                receive(db, me, order, po, left, f"all:{po.ref}")
+            elif po.status == "draft":  # never sent, so the supplier is not waiting for anything
+                cancel_purchase_order(db, me, order, po, "Goods were already here when the order was sent")
+        for line in order.lines:
+            if line.reserved + line.shipped < line.quantity:
+                _receive_direct(db, me, order, line)
+        db.flush()
+        for kind in ("procure", "receive"):
+            finish_task(db, order, kind, me)
+    elif any(li.reserved + li.shipped < li.quantity for li in order.lines) and not reserve(db, order, me):
+        raise Conflict("There is not enough stock for this order yet. Correct the stock count or wait for a delivery.")
+
+    pick(db, me, order, [(li.id, li.quantity) for li in order.lines], "")
+    unpacked = [(li.id, li.picked - li.packed) for li in order.lines if li.picked > li.packed]
+    if unpacked:
+        pack(db, me, order, {"weight_kg": weight_kg}, unpacked)
+    db.refresh(order, ["packages"])
+    order.packed_notified = True  # the customer hears once, that it is on its way
+    for package in list(order.packages):
+        if package.status == "packed":
+            check_quality(db, me, order, package, None, "")
+    db.refresh(order, ["packages"])
+    ready = [p.id for p in order.packages if p.status == "passed"]
+    if not ready:
+        raise Conflict("Everything on this order was already sent.")
+    return dispatch(db, me, order, ready, carrier, tracking_number, expected, driver)
+
+
 STATUS_TEXT = {
     "in_transit": "{ref} is in transit", "out_for_delivery": "{ref} is out for delivery",
     "exception": "{ref} has a delivery problem; we are working on it", "delivered": "{ref} was delivered",
@@ -476,7 +557,7 @@ STATUS_TEXT = {
 
 def add_tracking(
     db: Session, actor: Principal | str, order: Order, shipment: Shipment, status: str, occurred_at: datetime,
-    location: str = "", note: str = "", external_id: str | None = None,
+    location: str = "", note: str = "", external_id: str | None = None, source: str | None = None,
 ) -> bool:
     """Record a tracking event and update the shipment. Late events are stored but never move status back."""
     if external_id and db.scalar(select(TrackingEvent.id).where(TrackingEvent.external_id == external_id)):
@@ -484,7 +565,8 @@ def add_tracking(
     if occurred_at > now() + timedelta(minutes=10):
         raise Invalid("The event time is in the future.", fields={"occurred_at": "In the future."})
     db.add(TrackingEvent(shipment_id=shipment.id, status=status, occurred_at=occurred_at, location=location,
-                         internal_note=note, external_id=external_id, source="staff" if isinstance(actor, Principal) else "carrier"))
+                         internal_note=note, external_id=external_id,
+                         source=source or ("staff" if isinstance(actor, Principal) else "carrier")))
     audit.record(db, actor, "shipment.tracking", shipment, status=status, location=location)
     if shipment.status == "delivered" or (occurred_at < shipment.status_at and status != "delivered"):
         return True
@@ -523,7 +605,10 @@ def add_tracking(
 def close(db: Session, me: Principal, order: Order) -> None:
     if order.status != "delivered":
         raise Conflict("Only a delivered order can be closed.")
+    from app.services import tickets
+
     order.status = "closed"
+    tickets.stop_following(db, order)
     add_event(db, order, "Order closed", me, "Order closed")
     audit.record(db, me, "order.closed", order)
 
@@ -549,6 +634,10 @@ def cancel(db: Session, me: Principal, order: Order, reason: str) -> None:
     order.status = "cancelled"
     add_event(db, order, f"Cancelled: {reason}", me, "Order cancelled")
     automation.stock_increased(db, items, exclude=order.id)
+    from app.services import billing, tickets
+
+    tickets.stop_following(db, order)
+    billing.order_cancelled(db, me, order)
     audit.record(db, me, "order.cancelled", order, reason=reason)
 
 

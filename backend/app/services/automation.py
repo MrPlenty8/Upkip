@@ -1,4 +1,5 @@
-"""Moves work to its next step. Drafts only: nothing here sends to a supplier or customer.
+"""Moves work to its next step. Nothing here sends to a supplier. The one thing sent to a customer is an
+invoice for the quote they accepted, and only after the owner filled in the bank details to pay into.
 
 Each job handles one order, so locks are always taken as order first, then stock.
 """
@@ -12,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from app import jobs
 from app.clock import now
-from app.config import get_settings
 from app.models.fulfillment import Order, OrderLine
 from app.models.quoting import QuoteLine, SupplierOfferLine, SupplierRequest
 from app.models.support import Invoice, ReturnRequest, Ticket
+from app.services import business
 
 ACTOR = "system"
 DEFAULT_LEAD_DAYS = 14
@@ -90,8 +91,13 @@ def draft_invoice(db: Session, payload: dict) -> None:
 
     order = _order(db, payload)
     live = db.scalar(select(Invoice.id).where(Invoice.order_id == order.id, Invoice.status != "void"))
-    if order.status in ("delivered", "closed") and not live:
-        billing.create(db, ACTOR, order, now().date() + timedelta(days=get_settings().invoice_due_days))
+    if order.status == "cancelled" or live:
+        return
+    profile = business.profile(db)
+    invoice = billing.create(db, ACTOR, order, now().date() + timedelta(days=profile.invoice_due_days))
+    if profile.send_invoices and profile.bank_details:
+        db.flush()
+        billing.issue(db, ACTOR, invoice)
 
 
 @jobs.handler("close_order")
@@ -100,7 +106,8 @@ def close_order(db: Session, payload: dict) -> None:
 
     order = _order(db, payload)
     paid = db.scalar(select(Invoice.id).where(Invoice.order_id == order.id, Invoice.status == "paid"))
-    ticket = db.scalar(select(Ticket.id).where(Ticket.order_id == order.id, Ticket.status != "resolved").limit(1))
+    ticket = db.scalar(select(Ticket.id).where(
+        Ticket.order_id == order.id, Ticket.status.not_in(["resolved", "following"])).limit(1))
     returning = db.scalar(select(ReturnRequest.id).where(
         ReturnRequest.order_id == order.id, ReturnRequest.status.not_in(["resolved", "rejected"])).limit(1))
     if order.status == "delivered" and paid and not ticket and not returning:

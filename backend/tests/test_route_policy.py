@@ -5,9 +5,21 @@ import uuid
 
 from conftest import anonymous
 
-from app.routers import admin, auth, finance, operations, orders, quotes, rfqs, support
+from app.routers import (
+    admin,
+    auth,
+    business,
+    connect,
+    finance,
+    operations,
+    orders,
+    public,
+    quotes,
+    rfqs,
+    support,
+)
 
-ROUTES = [r for m in (admin, auth, finance, operations, orders, quotes, rfqs, support) for r in m.router.routes]
+ROUTES = [r for m in (admin, auth, business, connect, finance, operations, orders, public, quotes, rfqs, support) for r in m.router.routes]
 
 
 def calls(prefix):

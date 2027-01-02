@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -15,6 +15,7 @@ from app.refs import next_ref
 from app.security import reply_code
 from app.services import automation
 from app.services.assignment import least_loaded
+from app.services.customers import way_in
 from app.services.fulfillment import contact_for
 from app.services.notify import Contact, notify
 from app.services.privacy import check_customer_text
@@ -27,10 +28,34 @@ SLA_MINUTES = {"urgent": (60, 480), "high": (240, 1080), "normal": (540, 2700), 
 RESOLUTION_CODES = ("answered", "redelivered", "replaced", "refunded", "corrected", "no_fault_found", "withdrawn")
 
 
-def _deadlines(ticket: Ticket) -> None:
+QUIET = ("resolved", "following")  # nobody is waiting for an answer
+
+
+def _deadlines(ticket: Ticket, start: datetime | None = None) -> None:
     first, final = SLA_MINUTES[ticket.priority]
-    ticket.first_response_due = add_business_minutes(ticket.created_at, first)
-    ticket.resolution_due = add_business_minutes(ticket.created_at, final)
+    ticket.first_response_due = add_business_minutes(start or ticket.created_at, first)
+    ticket.resolution_due = add_business_minutes(start or ticket.created_at, final)
+
+
+def order_ticket(db: Session, order: Order) -> Ticket:
+    """The ticket that goes with an order. It stays quiet until the customer writes."""
+    key = f"order:{order.id}"
+    ticket = db.scalar(select(Ticket).where(Ticket.dedupe_key == key))
+    if ticket is None:
+        ticket = Ticket(ref=next_ref(db, "TKT"), dedupe_key=key, org_id=order.org_id, order_id=order.id,
+                        category="order_status", priority="normal", subject=f"Order {order.ref}", status="following",
+                        assignee_id=order.owner_id, created_at=now())
+        _deadlines(ticket)
+        db.add(ticket)
+        db.flush()
+    return ticket
+
+
+def stop_following(db: Session, order: Order) -> None:
+    """The order is over, so its quiet ticket is too. An open conversation is left alone."""
+    for ticket in db.scalars(select(Ticket).where(Ticket.order_id == order.id, Ticket.status == "following")):
+        ticket.status, ticket.resolved_at = "resolved", now()
+        ticket.resolution_code, ticket.resolution_summary = "answered", f"Order {order.ref} is {order.status}."
 
 
 def _link_ids(db: Session, org_id, order_id, order_line_id, shipment_id, package_id) -> dict:
@@ -56,7 +81,7 @@ def open_ticket(
     tell: bool = True,
 ) -> Ticket:
     links = _link_ids(db, org_id, order_id, order_line_id, shipment_id, package_id)
-    assignee = least_loaded(db, "admin", Ticket.assignee_id, Ticket.status != "resolved")
+    assignee = least_loaded(db, "admin", Ticket.assignee_id, Ticket.status.not_in(QUIET))
     ticket = Ticket(
         ref=next_ref(db, "TKT"), org_id=org_id, category=category, priority=priority or CATEGORY_PRIORITY[category],
         subject=subject, opened_by_id=opened_by.id if opened_by else None, dedupe_key=dedupe, created_at=now(),
@@ -95,8 +120,8 @@ def tell_customer(db: Session, ticket: Ticket, event: str, dedupe: str = "") -> 
     if contact is None:
         return
     values = {} if event == "ticket_resolved" else {"code": reply_code(ticket.ref)}
-    notify(db, event, contact, ticket, org_id=ticket.org_id, dedupe=dedupe, ref=ticket.ref,
-           path=f"/portal/tickets/{ticket.id}", **values)
+    notify(db, event, contact, ticket, org_id=ticket.org_id, dedupe=dedupe, ref=ticket.ref, **values,
+           **way_in(db, ticket.org_id, contact.email, f"/portal/tickets/{ticket.id}", "ticket", ticket.id))
 
 
 def customer_reply(db: Session, ticket: Ticket, body: str, *, author_name: str, author_id=None, channel="portal",
@@ -108,6 +133,9 @@ def customer_reply(db: Session, ticket: Ticket, body: str, *, author_name: str, 
         ticket.status, ticket.resolved_at, ticket.resolution_code, ticket.resolution_summary = "open", None, None, None
         ticket.resolution_due = add_business_minutes(now(), SLA_MINUTES[ticket.priority][1])
         audit.record(db, actor, "ticket.reopened", ticket)
+    elif ticket.status == "following":
+        ticket.status, ticket.first_responded_at = "open", None
+        _deadlines(ticket, now())
     elif ticket.status == "waiting_customer":
         ticket.status = "open"
         ticket.resolution_due += now() - ticket.waiting_since  # the clock stops while we wait for the customer
@@ -172,6 +200,8 @@ def sla(ticket: Ticket) -> dict:
     """The deadline that matters now, for staff queues."""
     if ticket.status == "resolved":
         return {"state": "met" if ticket.resolved_at <= ticket.resolution_due else "missed", "due_at": None}
+    if ticket.status == "following":
+        return {"state": "none", "due_at": None, "next_action": "Nobody is waiting"}
     if ticket.first_responded_at is None:
         due, action = ticket.first_response_due, "Send a first reply"
     elif ticket.status == "waiting_customer":

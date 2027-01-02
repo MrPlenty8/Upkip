@@ -1,3 +1,4 @@
+import secrets
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -9,6 +10,14 @@ from app.models.core import Organization, User
 from app.models.quoting import Supplier
 
 ZERO = Decimal(0)
+# No vowels or look-alikes, so a code can be read out over the phone.
+CODE_LETTERS = "23456789BCDFGHJKMNPQRSTVWXYZ"
+
+
+def new_tracking_code() -> str:
+    """Unguessable: anyone who has it can follow the delivery."""
+    code = "".join(secrets.choice(CODE_LETTERS) for _ in range(10))
+    return f"TRK-{code[:5]}-{code[5:]}"
 
 
 class InventoryItem(Row, Base):
@@ -40,6 +49,7 @@ class StockMovement(Row, Base):
 class Order(Row, Base):
     __tablename__ = "orders"
     ref: Mapped[Short] = mapped_column(unique=True)
+    tracking_code: Mapped[Short] = mapped_column(unique=True, default=new_tracking_code)  # opens the public page
     org_id: Mapped[Id] = fk("organizations")
     rfq_id: Mapped[Id] = fk("rfqs")
     quote_version_id: Mapped[Id] = fk("quote_versions", unique=True)  # one order per accepted version
@@ -156,6 +166,10 @@ class Shipment(Row, Base):
     expected_date: Mapped[date | None]
     dispatched_at: Mapped[datetime]
     delivered_at: Mapped[datetime | None]
+    received_by: Mapped[Name] = mapped_column(default="", server_default="")
+    driver_name: Mapped[Name] = mapped_column(default="", server_default="")
+    driver_phone: Mapped[str | None] = mapped_column(String(20))
+    driver_link_id: Mapped[Id | None] = fk("access_links", index=False)
     order: Mapped[Order] = relationship(back_populates="shipments")
     tracking: Mapped[list["TrackingEvent"]] = relationship(order_by="TrackingEvent.occurred_at")
     packages: Mapped[list["Package"]] = relationship(back_populates="shipment", overlaps="packages")
@@ -167,10 +181,11 @@ class Package(Row, Base):
     order_id: Mapped[Id] = fk("orders")
     shipment_id: Mapped[Id | None] = fk("shipments")
     status: Mapped[Short] = mapped_column(default="packed")  # packed | passed | failed | shipped | voided
-    weight_kg: Mapped[Decimal] = mapped_column(Numeric(10, 3))
-    length_cm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
-    width_cm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
-    height_cm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
+    # Unknown when an order is sent in one step without measuring.
+    weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    length_cm: Mapped[Decimal | None] = mapped_column(Numeric(8, 1))
+    width_cm: Mapped[Decimal | None] = mapped_column(Numeric(8, 1))
+    height_cm: Mapped[Decimal | None] = mapped_column(Numeric(8, 1))
     packed_by: Mapped[Name]
     checked_by: Mapped[Name | None]
     quality_note: Mapped[Long] = mapped_column(default="")
@@ -194,7 +209,7 @@ class TrackingEvent(Row, Base):
     occurred_at: Mapped[datetime]
     location: Mapped[Name]
     internal_note: Mapped[Long]
-    source: Mapped[Short]  # staff | carrier
+    source: Mapped[Short]  # staff | carrier | driver
     external_id: Mapped[str | None] = mapped_column(String(200), unique=True)
 
 

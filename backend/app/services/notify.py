@@ -11,6 +11,7 @@ from app import audit, jobs
 from app.clock import now
 from app.config import get_settings
 from app.models.core import AccessLink, OutboundMessage, PortalNotice, User
+from app.providers import PermanentError
 from app.providers.messages import Outgoing, provider_for
 from app.security import link_url
 from app.services.channels import select_channels
@@ -30,14 +31,22 @@ class Contact:
         return cls(user.name, user.email, user.phone, user.preferred_channel)
 
 
+def _usable(channels: list[str]) -> list[str]:
+    """Skip channels that are switched off, and put automatic ones before those a person sends by hand."""
+    provider = {c: getattr(get_settings(), f"{c}_provider") for c in channels}
+    on = sorted((c for c in channels if provider[c] != "disabled"), key=lambda c: provider[c] == "manual")
+    return on or channels[:1]  # with everything off, one failure is still visible
+
+
 def _insert_message(db: Session, **values) -> None:
     t = now()
     message_id = uuid.uuid4()
-    inserted = db.execute(
+    # Ask for the row back: the driver's row count is not reliable here.
+    inserted = db.scalar(
         insert(OutboundMessage)
         .values(id=message_id, created_at=t, updated_at=t, **values)
-        .on_conflict_do_nothing(index_elements=["idempotency_key"])
-    ).rowcount
+        .on_conflict_do_nothing(index_elements=["idempotency_key"]).returning(OutboundMessage.id)
+    ) is not None
     if inserted and values["status"] == "queued":
         jobs.enqueue(db, "send_message", {"message_id": str(message_id)}, owner_role="admin",
                      dedupe_key=f"send:{message_id}")
@@ -70,11 +79,12 @@ def notify(
     if event in ESSENTIAL:
         channels = ["email"]
     else:
-        channels = select_channels(consent_for(db, contact.email, contact.phone), contact.preferred)
+        channels = _usable(select_channels(consent_for(db, contact.email, contact.phone), contact.preferred))
     targets = [{"channel": c, "address": contact.email if c == "email" else contact.phone} for c in channels]
-    first = targets[0] if targets else {"channel": "none", "address": contact.email}
+    who = contact.email or contact.phone or ""
+    first = targets[0] if targets else {"channel": "none", "address": who}
     _insert_message(
-        db, idempotency_key=f"{key}:{contact.email}", correlation_id=uuid.uuid4(), event=event,
+        db, idempotency_key=f"{key}:{who}", correlation_id=uuid.uuid4(), event=event,
         channel=first["channel"], address=first["address"], fallbacks=targets[1:], vars=values,
         link_id=link.id if link else None, org_id=org_id, entity_type=entity.__tablename__,
         entity_id=str(entity.id), status="queued" if targets else "suppressed",
@@ -93,6 +103,13 @@ def _use_fallback(db: Session, message: OutboundMessage) -> None:
     )
 
 
+def text_of(db: Session, message: OutboundMessage) -> tuple[str, str]:
+    values = dict(message.vars)
+    if message.link_id:
+        values["link"] = link_url(db.get(AccessLink, message.link_id))
+    return render(message.event, values, message.channel)
+
+
 @jobs.handler("send_message")
 def send_message(db: Session, payload: dict) -> None:
     message = db.get(OutboundMessage, uuid.UUID(payload["message_id"]), with_for_update=True)
@@ -102,14 +119,16 @@ def send_message(db: Session, payload: dict) -> None:
         message.status = "opted_out"
         _use_fallback(db, message)
         return
-    values = dict(message.vars)
-    if message.link_id:
-        values["link"] = link_url(db.get(AccessLink, message.link_id))
-    subject, body = render(message.event, values, message.channel)
+    if getattr(get_settings(), f"{message.channel}_provider") == "manual":
+        if message.event == "reset":  # colleagues must not see each other's password links
+            raise PermanentError("Password links are only sent by a real email account")
+        message.provider, message.status, message.last_error = "manual", "ready", None
+        return
+    subject, body = text_of(db, message)
     provider = provider_for(message.channel)
     message.provider = provider.name
     message.provider_message_id = provider.send(
-        Outgoing(str(message.id), message.channel, message.address, subject, body)
+        Outgoing(str(message.id), message.channel, message.address, subject, body, message.vars.get("name", ""))
     )
     message.status, message.last_error = "accepted", None
 

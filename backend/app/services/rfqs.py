@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app import audit, jobs
@@ -17,6 +17,7 @@ from app.schemas import Currency, Email, Input, NameStr, OptText, Phone, Text
 from app.services import documents, outreach
 from app.services.assignment import least_loaded
 from app.services.contacts import set_consent
+from app.services.customers import way_in
 from app.services.notify import Contact, notify
 from app.services.privacy import check_customer_text
 
@@ -73,17 +74,28 @@ def contact(rfq: Rfq) -> Contact:
     return Contact(rfq.contact_name, rfq.contact_email, rfq.contact_phone, rfq.preferred_channel)
 
 
+def place(*parts: str) -> str:
+    """City and country for reading. The website does not ask for a country."""
+    return ", ".join(p for p in parts if p) or "Not given"
+
+
 def _create(db: Session, data: RfqIn, files, *, actor, org_id, source: str, key: str | None, person: dict) -> Rfq:
     if key and (existing := db.scalar(select(Rfq).where(Rfq.idempotency_key == key))):
         if existing.contact_email != person["contact_email"] or existing.org_id != org_id and source == "portal":
             raise Conflict("This submission key was already used.")
         return existing
+    return create(db, actor=actor, org_id=org_id, source=source, key=key, files=files,
+                  fields=person | data.model_dump(include=set(RfqIn.model_fields) - {"items"}),
+                  items=[i.model_dump() for i in data.items])
+
+
+def create(db: Session, *, fields: dict, items: list[dict], files, actor, org_id, source: str, key: str | None,
+           ref: str | None = None, content_hash: str | None = None) -> Rfq:
     owner = least_loaded(db, "admin", Rfq.owner_id, Rfq.status.in_(OPEN))
     rfq = Rfq(
-        ref=next_ref(db, "REQ"), org_id=org_id, source=source, idempotency_key=key,
-        owner_id=owner.id if owner else None, due_at=add_business_minutes(now(), REVIEW_MINUTES),
-        **person, **data.model_dump(include=set(RfqIn.model_fields) - {"items"}),
-        items=[RfqItem(line_no=i, **item.model_dump()) for i, item in enumerate(data.items, 1)],
+        ref=ref or next_ref(db, "REQ"), org_id=org_id, source=source, idempotency_key=key, content_hash=content_hash,
+        owner_id=owner.id if owner else None, due_at=add_business_minutes(now(), REVIEW_MINUTES), **fields,
+        items=[RfqItem(line_no=i, **item) for i, item in enumerate(items, 1)],
     )
     db.add(rfq)
     documents.store(db, files, rfq, "rfq_attachment", org_id=org_id, customer_visible=True,
@@ -114,14 +126,35 @@ def submit_portal(db: Session, me: Principal, data: RfqIn, files, key: str | Non
 
 
 def suggested_org(db: Session, rfq: Rfq) -> Organization | None:
-    """A customer whose member uses this exact email. A hint only: staff must confirm."""
-    return db.scalar(
+    """A customer who used these contact details before. A hint only: staff must confirm."""
+    member = db.scalar(
         select(Organization).join(Membership).join(User)
         .where(User.email == rfq.contact_email, Organization.kind == "customer")
     )
+    return member or org_of(db, rfq.contact_email, rfq.contact_phone)
 
 
-def link_org(db: Session, me: Principal, rfq: Rfq, org: Organization) -> None:
+def org_of(db: Session, email: str | None, phone: str | None) -> Organization | None:
+    """The customer behind the newest request with this email or phone."""
+    same = [c for c, v in ((Rfq.contact_email == email, email), (Rfq.contact_phone == phone, phone)) if v]
+    return db.scalar(select(Organization).join(Rfq, Rfq.org_id == Organization.id).where(or_(*same))
+                     .order_by(Rfq.created_at.desc()).limit(1)) if same else None
+
+
+def change_contact(db: Session, me: Principal, rfq: Rfq, *, name: str, email: str, phone: str | None,
+                   whatsapp_ok: bool) -> None:
+    if not email and not phone:
+        raise Invalid("Keep an email address or a phone number.", fields={"contact_email": "Required without a phone."})
+    if whatsapp_ok and not phone:
+        raise Invalid("Add the phone number first.", fields={"contact_phone": "Required for WhatsApp."})
+    rfq.contact_name, rfq.contact_email, rfq.contact_phone = name, email, phone
+    rfq.preferred_channel = rfq.preferred_channel if email else "whatsapp"
+    if whatsapp_ok:
+        set_consent(db, "whatsapp", phone, "opted_in", "staff")
+    audit.record(db, me, "rfq.contact_changed", rfq, whatsapp_ok=whatsapp_ok)
+
+
+def link_org(db: Session, me: Principal | str, rfq: Rfq, org: Organization) -> None:
     if rfq.org_id and rfq.org_id != org.id and rfq.status not in ("new", "info_needed", "sourcing"):
         raise Conflict("This request already has a quote, so its customer cannot change.")
     before = rfq.org_id
@@ -131,9 +164,11 @@ def link_org(db: Session, me: Principal, rfq: Rfq, org: Organization) -> None:
     audit.record(db, me, "rfq.customer_linked", rfq, org_id=org.id, before=before, after=org.id)
 
 
-def add_message(db: Session, me: Principal, rfq: Rfq, body: str, *, internal: bool = False) -> RfqMessage:
-    message = RfqMessage(rfq_id=rfq.id, author_id=me.user.id, author_name=me.user.name,
-                         from_customer=not me.is_staff, internal=internal, body=body)
+def add_message(db: Session, me: Principal | str, rfq: Rfq, body: str, *, internal: bool = False) -> RfqMessage:
+    """`me` is a name when the customer answers through their private link."""
+    linked = isinstance(me, str)
+    message = RfqMessage(rfq_id=rfq.id, author_id=None if linked else me.user.id, author_name=me if linked else me.user.name,
+                         from_customer=linked or not me.is_staff, internal=internal, body=body)
     db.add(message)
     audit.record(db, me, "rfq.note_added" if internal else "rfq.message_added", rfq)
     return message
@@ -150,10 +185,11 @@ def request_info(db: Session, me: Principal, rfq: Rfq, question: Text) -> None:
         rfq.resume_status, rfq.status = rfq.status, "info_needed"
     db.flush()
     notify(db, "rfq_info_needed", contact(rfq), rfq, org_id=rfq.org_id, dedupe=str(message.id), ref=rfq.ref,
-           question=question, path=f"/portal/requests/{rfq.id}")
+           question=question,
+           **way_in(db, rfq.org_id, rfq.contact_email, f"/portal/requests/{rfq.id}", "request", rfq.id))
 
 
-def customer_reply(db: Session, me: Principal, rfq: Rfq, body: str) -> None:
+def customer_reply(db: Session, me: Principal | str, rfq: Rfq, body: str) -> None:
     if rfq.status not in OPEN:
         raise Conflict("This request is closed.")
     message = add_message(db, me, rfq, body)

@@ -20,7 +20,7 @@ from app.routers.auth import client_ip
 from app.routers.rfqs import Files, parse
 from app.schemas import Currency, Email, Input, NameStr, OptText, Phone, Text
 from app.security import link_url, resolve_link
-from app.services import documents, quotes
+from app.services import documents, drafting, quotes
 from app.services.notify import Contact, notify
 from app.services.rfqs import Quantity
 
@@ -189,11 +189,20 @@ def rfq_quotes(rfq_id: uuid.UUID, db: Db, _: Principal = staff("quote.view")):
     return [version_out(v) for v in rows]
 
 
+@router.get("/ops/rfqs/{rfq_id}/quote-draft")
+def ready_draft(rfq_id: uuid.UUID, db: Db, me: Principal = staff("quote.manage")):
+    """A quote filled in from offers, past prices, stock and the company's usual terms. Nothing is saved."""
+    return drafting.draft_for(db, get_or_404(db, Rfq, rfq_id, "Request"))
+
+
 @router.post("/ops/rfqs/{rfq_id}/quote-versions", status_code=201)
-def create_version(rfq_id: uuid.UUID, data: quotes.VersionIn, db: Db, me: Principal = staff("quote.manage")):
+def create_version(rfq_id: uuid.UUID, data: quotes.VersionIn, db: Db, me: Principal = staff("quote.manage"), send: bool = False):
     rfq = get_or_404(db, Rfq, rfq_id, "Request", lock=True)
     v = quotes.create_version(db, me, rfq, data)
     db.flush()
+    if send:
+        quotes.send_now(db, me, v)
+        db.flush()
     db.refresh(v)
     return version_out(v)
 
@@ -208,10 +217,13 @@ def get_version(version_id: uuid.UUID, db: Db, _: Principal = staff("quote.view"
 
 
 @router.put("/ops/quotes/{version_id}")
-def update_version(version_id: uuid.UUID, data: quotes.VersionIn, db: Db, me: Principal = staff("quote.manage")):
+def update_version(version_id: uuid.UUID, data: quotes.VersionIn, db: Db, me: Principal = staff("quote.manage"), send: bool = False):
     v = _version(db, version_id)
     quotes.update_version(db, me, v, data)
     db.flush()
+    if send:
+        quotes.send_now(db, me, v)
+        db.flush()
     db.refresh(v)
     return version_out(v)
 
@@ -220,6 +232,14 @@ def update_version(version_id: uuid.UUID, data: quotes.VersionIn, db: Db, me: Pr
 def submit(version_id: uuid.UUID, db: Db, me: Principal = staff("quote.manage")):
     v = _version(db, version_id)
     quotes.submit(db, me, v)
+    return version_out(v)
+
+
+@router.post("/ops/quotes/{version_id}/send")
+def send_now(version_id: uuid.UUID, db: Db, me: Principal = staff("quote.manage")):
+    """Send a draft to the customer, or hold it for approval when its margin or total needs a second look."""
+    v = _version(db, version_id)
+    quotes.send_now(db, me, v)
     return version_out(v)
 
 
